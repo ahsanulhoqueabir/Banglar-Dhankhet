@@ -143,6 +143,10 @@ endif()
 if(WIN32)
     # No console window in Release builds on Windows.
     set_target_properties(dhankhet PROPERTIES WIN32_EXECUTABLE $<CONFIG:Release>)
+    if(MSVC)
+        # Keep the plain main() entry point with the Windows (no console) subsystem.
+        target_link_options(dhankhet PRIVATE "/ENTRY:mainCRTStartup")
+    endif()
     if(MINGW)
         target_link_options(dhankhet PRIVATE -static -static-libgcc -static-libstdc++)
     endif()
@@ -171,6 +175,9 @@ if(DHANKHET_BUILD_TESTS)
         target_link_libraries(movement_test PRIVATE ${CMAKE_DL_LIBS} pthread m)
     endif()
     target_compile_definitions(movement_test PRIVATE GLM_FORCE_SILENT_WARNINGS)
+    if(MSVC)
+        target_compile_definitions(movement_test PRIVATE _CRT_SECURE_NO_WARNINGS NOMINMAX)
+    endif()
     add_test(NAME movement COMMAND movement_test)
 
     add_executable(ambience_test tests/ambience_test.cpp src/gameplay/AmbienceSounds.cpp)
@@ -187,3 +194,22 @@ if(DHANKHET_BUILD_LEGACY)
     target_link_libraries(dhankhet_legacy PRIVATE GLUT::GLUT OpenGL::GL OpenGL::GLU)
     set_target_properties(dhankhet_legacy PROPERTIES CXX_STANDARD 11)
 endif()
+
+# ---------------------------------------------------------------------------
+# Packaging: `cmake --build build --target package` makes a ZIP (or tar.gz on
+# Linux) with the program, shaders, assets and docs side by side, so it can be
+# unpacked anywhere and run.
+# ---------------------------------------------------------------------------
+install(TARGETS dhankhet RUNTIME DESTINATION .)
+install(DIRECTORY shaders assets DESTINATION .)
+install(FILES README.md DESTINATION .)
+install(DIRECTORY docs DESTINATION .)
+set(CPACK_PACKAGE_NAME "BanglarDhankhet")
+set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
+set(CPACK_PACKAGE_FILE_NAME "BanglarDhankhet-${PROJECT_VERSION}-${CMAKE_SYSTEM_NAME}")
+if(WIN32)
+    set(CPACK_GENERATOR ZIP)
+else()
+    set(CPACK_GENERATOR TGZ)
+endif()
+include(CPack)

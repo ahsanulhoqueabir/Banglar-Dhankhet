@@ -98,7 +98,7 @@ image files.
 | 4 | Vegetation and water: instanced rice and grass, trees, wind, reflective water | Done |
 | 5 | Atmosphere and village: shadow maps, weather, more homesteads, ambient audio | Done |
 | 6 | Life and learning: farmers, animals, seasons, information points, guided tour, minimap | Done (villager on the road, three season presets, information points, minimap, tour) |
-| 7 | Polish and release: post-processing, documentation, packaged builds | Planned |
+| 7 | Polish and release: packaging, build workflow, documentation | In progress: ZIP/tar packaging and a Linux + Windows build workflow added; post-processing and a physical sky model not done |
 
 The `DrawList` keeps the original scene code readable during the move to
 modern OpenGL. Since Phase 2, the terrain, ridges, rice and water are static

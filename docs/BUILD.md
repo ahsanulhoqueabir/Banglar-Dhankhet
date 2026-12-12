@@ -87,6 +87,14 @@ cmake -S . -B build -DDHANKHET_BUILD_LEGACY=ON
 cmake --build build --target dhankhet_legacy
 ```
 
+## Release package
+
+```bash
+cmake --build build --target package
+```
+
+This writes `BanglarDhankhet-<version>-<system>.zip` (`.tar.gz` on Linux and macOS) containing the program, `shaders/`, `assets/`, the README and the docs. Unpack it anywhere and run `dhankhet`. The GitHub workflow in `.github/workflows/build.yml` builds, tests and packages on Linux and Windows for every push and pull request.
+
 ## Tests
 
 The movement, collision and sound-synthesis checks run without a window:
