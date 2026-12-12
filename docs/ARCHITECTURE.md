@@ -7,8 +7,8 @@ uses the layers below it.
 |-------|--------|------------------|
 | App | `src/app/` | `Application` (main loop, input, camera modes, render order), `CommandLine`, `Settings` |
 | Gameplay | `src/gameplay/` | `Camera` interface, `Player` (first-person walking), `Collision` (solid shapes in a grid, deep water, surfaces underfoot), `Footsteps` (synthesised step sounds), `OrbitCamera` (overview) |
-| World | `src/world/` | `World` state and update, `Environment` (24-hour cycle), `FieldLayout` (plots, ridges, canal, road, pond, height queries), `Terrain`, `GroundTextures`, `RiceField`, `Water`, `Fields` (crossings, steps), `Village`, `Sky`, `Effects`, `Farmer` |
-| Renderer | `src/renderer/` | `Shader` (with `#include`), `Mesh` (static and instanced buffers), `Texture`, `Frustum`, `DrawList`, `Primitives`, `Renderer`, `Screenshot` |
+| World | `src/world/` | `World` state and update, `Environment` (24-hour cycle), `FieldLayout` (plots, ridges, canal, road, pond, height queries), `Terrain`, `GroundTextures`, `RiceField`, `Vegetation` and `FoliageMeshes` (plants), `Water`, `Fields` (crossings, steps), `Village`, `Sky`, `Effects`, `Farmer` |
+| Renderer | `src/renderer/` | `Shader` (with `#include`), `Mesh` (static and instanced buffers, instance ranges), `RenderTarget` (off-screen buffer), `Texture`, `Frustum`, `DrawList`, `Primitives`, `Renderer`, `Screenshot` |
 | Platform and core | `src/platform/`, `src/core/` | `Window` (GLFW), `Audio` (miniaudio device and mixer), `MathUtil`, `Noise`, `Paths` |
 | UI | `src/ui/` | `Hud`: information panel, timeline, controls panel, notifications |
 
@@ -36,19 +36,22 @@ edge of the land (`-DDHANKHET_BUILD_TESTS=ON`, then `ctest`).
 ## How a frame is drawn
 
 1. `World::update` advances the clock, weather, crop and farmer, then `computeEnvironment` works out the sky colours, sun and moon directions and light strength for this hour.
-2. `Application::renderFrame` builds the camera matrices from the active camera (the walking `Player` or the overview `OrbitCamera`) and lighting values and calls `Renderer::beginFrame`.
-3. Scene code adds geometry to the `DrawList` using a matrix stack (push, translate, rotate, scale, pop). Vertices are transformed to world space as they are added.
-4. `Renderer::flush` uploads the list into one streaming vertex buffer and draws it with the scene shader and the render state for that pass. Passes, in order:
+2. `Application::renderFrame` builds the camera matrices from the active camera (the walking `Player` or the overview `OrbitCamera`) and the lighting values.
+3. `Application::renderReflection` draws the scene mirrored in the water plane (y = -0.15 m) at half resolution into an off-screen `RenderTarget`. A clip plane (`gl_ClipDistance`) keeps only what is above the water; rice, grass, hyacinth, shadows and effects are skipped in this pass.
+4. `Renderer::beginFrame` starts the main view.
+5. Scene code adds geometry to the `DrawList` using a matrix stack (push, translate, rotate, scale, pop). Vertices are transformed to world space as they are added.
+6. `Renderer::flush` uploads the list into one streaming vertex buffer and draws it with the scene shader and the render state for that pass. Passes, in order:
    1. Sky gradient, stars, sun and moon (unlit, no depth writes)
    2. Terrain chunks and ridges (`terrain` shader, frustum culled)
-   3. Instanced rice clumps per chunk (`rice` shader, frustum culled)
+   3. Instanced rice clumps in 16 m cells (`rice` shader, frustum culled, a simpler clump model beyond 38 m)
    4. Solid world objects from the `DrawList` (lit, fogged)
-   5. Blob shadows (blended, pulled towards the camera)
-   6. Paddy, canal, ditch and pond water (`water` shader, blended)
-   7. Clouds and birds (unlit)
-   8. Fireflies and lantern glow (additive)
-   9. Rain (blended, no depth writes)
-5. `Hud::render` draws the 2D panels with Dear ImGui, then the frame is shown.
+   5. Plants: palms, fruit trees, banana, bamboo, reeds, hyacinth and grass (`foliage` shader, instanced per 16 m cell, small plants only near the camera)
+   6. Blob shadows (blended, pulled towards the camera)
+   7. Paddy, canal, ditch and pond water (`water` shader, blended, sampling the reflection)
+   8. Clouds and birds (unlit)
+   9. Fireflies and lantern glow (additive)
+   10. Rain (blended, no depth writes)
+7. `Hud::render` draws the 2D panels with Dear ImGui, then the frame is shown.
 
 ## Shaders
 
@@ -64,8 +67,20 @@ soft round discs. The shared lighting and fog code lives in
   macro map to break up tiling.
 - `rice.*` builds each clump from blades and grain strands, then applies
   wind sway, growth height and the green-to-gold ripening colour on the GPU.
-- `water.*` uses Fresnel sky reflection, sun highlights and moving ripples.
-  Paddy water fades out as the crop ripens.
+- `foliage.*` draws every plant model with per-instance position, rotation,
+  scale, tint and wind phase. Plants bend from the base with travelling
+  gusts, leaves flutter, sunlight shines through leaves from behind, and
+  small plants shrink away between two distances so they never pop.
+- `water.*` reflects the mirrored scene (distorted by ripples) with a
+  Fresnel term, adds sun highlights, moving ripples and expanding rain
+  rings, and darkens towards the middle of the pond. Paddy water fades out
+  as the crop ripens.
+
+The plant models (`world/FoliageMeshes`) are built in code from tubes,
+leaf strips, kite-shaped leaflets and lumpy leaf masses: coconut palm (3
+variations), mango and jackfruit trees, a simpler far tree for the horizon,
+banana clumps with fruit and flower, bamboo groves of arching culms, grass
+tufts, reeds with plumes and floating water hyacinth with lilac flowers.
 
 All textures are generated in code at start-up, so the project ships no
 image files.
@@ -77,7 +92,7 @@ image files.
 | 1 | Foundation: CMake, GLFW/GLAD/GLM, modules, original scene on shaders | Done |
 | 2 | Terrain and fields: heightmap, 20+ irregular plots, ridges, paths, canals, textures | Done |
 | 3 | First-person explorer: walking, mouse look, collision, footsteps | Done |
-| 4 | Vegetation and water: instanced rice and grass, trees, wind, reflective water | Planned |
+| 4 | Vegetation and water: instanced rice and grass, trees, wind, reflective water | Done |
 | 5 | Atmosphere and village: sky model, shadow maps, weather, houses, audio | Planned |
 | 6 | Life and learning: farmers, animals, seasons, information points, guided tour, minimap | Planned |
 | 7 | Polish and release: post-processing, documentation, packaged builds | Planned |

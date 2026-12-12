@@ -258,6 +258,9 @@ MenuAction Hud::drawMenu(Settings &st, ImVec2 screen) {
     ImGui::SliderFloat("Field of view", &st.fovDeg, 55.0f, 100.0f, "%.0f deg");
     ImGui::Checkbox("Head bob while walking", &st.headBob);
     ImGui::Spacing();
+    ImGui::TextUnformatted("Graphics");
+    ImGui::Checkbox("Reflections in the water", &st.waterReflections);
+    ImGui::Spacing();
     ImGui::TextUnformatted("Sound");
     ImGui::SliderFloat("Master volume", &st.masterVolume, 0.0f, 1.0f, "%.2f");
     ImGui::SliderFloat("Footsteps", &st.footstepVolume, 0.0f, 1.0f, "%.2f");

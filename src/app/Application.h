@@ -9,10 +9,12 @@
 #include "gameplay/Player.h"
 #include "platform/Audio.h"
 #include "platform/Window.h"
+#include "renderer/RenderTarget.h"
 #include "renderer/Renderer.h"
 #include "ui/Hud.h"
 #include "world/RiceField.h"
 #include "world/Terrain.h"
+#include "world/Vegetation.h"
 #include "world/Water.h"
 #include "world/World.h"
 
@@ -42,7 +44,10 @@ private:
     const Camera &activeCamera() const;
     void renderFrame();
     FrameUniforms frameUniforms(const CameraView &view, float aspect) const;
-    void renderScene(const CameraView &view, const glm::mat4 &viewProj);
+    void renderScene(const CameraView &view, const glm::mat4 &viewProj, bool reflection, int width,
+                     int height);
+    void renderReflection(const CameraView &view, const FrameUniforms &fu, float aspect, int width,
+                          int height);
     void takeScreenshot(const std::string &path, bool quiet);
 
     Window      m_window;
@@ -58,6 +63,9 @@ private:
     Terrain     m_terrain;
     Water       m_water;
     RiceField   m_rice;
+    Vegetation  m_vegetation;
+    RenderTarget m_reflection;          // the scene mirrored in the water
+    bool        m_reflectionOk = false;
 
     bool   m_walking = true;            // first person, or the overview camera
     bool   m_menuOpen = false;

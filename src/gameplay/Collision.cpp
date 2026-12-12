@@ -65,8 +65,11 @@ void Collision::addBox(glm::vec2 c, glm::vec2 half, float angleDeg) {
 
 void Collision::build() {
     const FieldLayout &L = layout();
-    for (const TreeSpot &t : leafyTrees()) addCircle({t.x, t.z}, 0.18f * t.s);
-    for (const TreeSpot &t : palmTrees()) addCircle({t.x, t.z}, 0.17f);
+    // Trunk sizes match world/FoliageMeshes.cpp and the scales in world/Vegetation.cpp.
+    for (const TreeSpot &t : leafyTrees()) addCircle({t.x, t.z}, 0.30f * 0.75f * t.s);
+    for (const TreeSpot &t : palmTrees()) addCircle({t.x, t.z}, 0.26f * t.s / 9.0f);
+    for (const TreeSpot &t : bananaClumps()) addCircle({t.x, t.z}, 0.55f * t.s);
+    for (const TreeSpot &t : bambooGroves()) addCircle({t.x, t.z}, 1.45f * t.s);
 
     // The hut with its earth plinth (5 x 4 m, turned with the house) and the stool.
     addBox({HOUSE_X, HOUSE_Z}, {2.5f, 2.0f}, -HOUSE_ROT);

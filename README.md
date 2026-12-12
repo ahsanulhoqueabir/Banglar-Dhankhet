@@ -13,7 +13,8 @@ stages and explore the scene freely.
 > original scene onto a modular, shader-based renderer. Phase 2 replaced the
 > four plots with a full landscape of irregular paddy fields, textured terrain,
 > dense instanced rice and shaded water. Phase 3 lets you explore it on foot in
-> first person. Later phases add richer vegetation, atmosphere, a guided tour
+> first person, and Phase 4 fills the village with plants and makes the water
+> reflect it. Later phases add atmosphere, more houses, life, a guided tour
 > and more. The original
 > single-file version is kept in [`legacy/`](legacy/).
 
@@ -26,10 +27,12 @@ stages and explore the scene freely.
 - 34 irregular paddy plots of different sizes, divided by raised earthen ridges, with a wider main walkway from the canal to the road
 - Rice seedbeds near the homestead and a few dry fallow plots
 - About 61,000 instanced rice clumps (over half a million blades) that sway in the wind, ripen from green to gold and vary in height and shade
-- Shallow standing water in the paddies that reflects the sky and drains away as the rice ripens
+- Shallow standing water in the paddies, and a canal and pond that mirror the trees, sky and houses, with moving ripples and rain rings; the paddy water drains away as the rice ripens
 - A winding irrigation canal with a bamboo footbridge, a drainage ditch with a plank crossing, and a dirt road
 - A raised homestead with the hut, haystacks and a hurricane lantern, beside a village pond with brick bathing steps
-- Palm and leafy trees around the homestead, pond, canal and road, and a ring of distant villages and tree lines
+- Coconut palms, mango and jackfruit trees, banana clumps and bamboo groves around the homestead, pond, canal and road, all swaying in the wind
+- Grass tufts on open ground, reeds along the canal, ditch and pond, and floating water hyacinth with lilac flowers
+- A ring of distant villages and tree lines on the horizon
 
 **Exploring on foot**
 - First-person walking is the default view: look around with the mouse and walk with `W` `A` `S` `D`, at a realistic 1.4 m/s (3.5 m/s running)
@@ -108,7 +111,7 @@ stages and explore the scene freely.
 | `F12` | Save a screenshot |
 | `H` | Show / hide the controls panel |
 | `F11` | Fullscreen |
-| `Esc` | Pause menu: settings, resume, quit |
+| `Esc` | Pause menu: settings (including water reflections), resume, quit |
 
 At 1x speed a full day takes 2.5 minutes. Several keys moved in Phase 3 so
 that walking could use `W` `A` `S` `D`, `Space`, `Shift` and `Ctrl`; the

@@ -6,6 +6,7 @@ layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec4 aSurface;
 
 uniform mat4 uViewProj;
+uniform vec4 uClipPlane;   // reflection pass: keep only what is above the water
 
 out vec3 vWorldPos;
 out vec3 vNormal;
@@ -16,4 +17,5 @@ void main() {
     vNormal = aNormal;
     vSurface = aSurface;
     gl_Position = uViewProj * vec4(aPos, 1.0);
+    gl_ClipDistance[0] = dot(vec4(aPos, 1.0), uClipPlane);
 }
