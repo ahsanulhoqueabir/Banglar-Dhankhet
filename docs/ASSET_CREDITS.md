@@ -19,6 +19,10 @@ No audio files are used. Footstep sounds are synthesised at start-up in
 |------|--------|---------|
 | `assets/fonts/Inter.ttf` | [Inter](https://github.com/rsms/inter) by The Inter Project Authors, from Google Fonts | SIL Open Font License 1.1 (`assets/fonts/OFL.txt`) |
 
+## Sound
+
+All sound (footsteps, wind, rain, water, insects, frogs and bird calls) is synthesised in code at start-up. No recordings are used.
+
 ## Libraries
 
 | Library | Use | Licence | How it is included |

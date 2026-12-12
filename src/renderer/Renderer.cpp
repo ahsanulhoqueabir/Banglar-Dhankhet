@@ -67,6 +67,11 @@ void Renderer::applyFrameUniforms(Shader &s) const {
     s.set("uFogStart", m_frame.fogStart);
     s.set("uFogEnd", m_frame.fogEnd);
     s.set("uClipPlane", m_frame.clipPlane);
+    s.set("uShadowMap", SHADOW_UNIT);
+    s.set("uShadowOn", m_frame.shadowOn ? 1 : 0);
+    s.set("uShadowMatrix", m_frame.shadowMatrix);
+    s.set("uShadowStrength", m_frame.shadowStrength);
+    s.set("uShadowTexel", m_frame.shadowTexel);
 }
 
 void Renderer::drawArray(GLenum mode, const std::vector<Vertex> &verts) {

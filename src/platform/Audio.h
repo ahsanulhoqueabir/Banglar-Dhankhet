@@ -30,6 +30,12 @@ public:
     // Play a registered sound once. pan: -1 left .. +1 right.
     void play(int sound, float volume, float pitch = 1.0f, float pan = 0.0f);
 
+    // Looping sounds (ambience). A loop starts silent; set its volume, pitch
+    // and pan whenever they change. Gains glide, so they never click. The
+    // sound buffer should loop seamlessly (see synth::makeLoop).
+    int  addLoop(int sound);
+    void setLoop(int loop, float volume, float pitch = 1.0f, float pan = 0.0f);
+
     void setMasterVolume(float v);
     float masterVolume() const;
 

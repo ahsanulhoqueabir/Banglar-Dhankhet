@@ -209,17 +209,18 @@ bool Vegetation::init() {
     return true;
 }
 
-void Vegetation::draw(Renderer &renderer, const Frustum &frustum, const World &world, bool reflection) {
+void Vegetation::draw(Renderer &renderer, const Frustum &frustum, const World &world, Pass pass) {
     renderer.applyFrameUniforms(m_shader);
     m_shader.set("uTime", world.clock.animTime);
-    m_shader.set("uWind", world.weather.rain);
+    m_shader.set("uWind", world.weather.wind());
     m_shader.set("uWindDir", glm::normalize(glm::vec2(0.8f, 0.6f)));
     glDisable(GL_BLEND);
     glDepthMask(GL_TRUE);
     const glm::vec3 eye = renderer.frame().eye;
     m_drawn = 0;
     for (const Batch &b : m_batches) {
-        if (reflection && !b.reflect) continue;
+        if (pass == Pass::Reflection && !b.reflect) continue;
+        if (pass == Pass::Shadow && b.fadeEnd < 1e5f) continue;      // small plants cast no shadow
         m_shader.set("uFade", glm::vec2(b.fadeStart, b.fadeEnd));
         m_shader.set("uModelHeight", b.height);
         for (const Cell &c : b.cells) {

@@ -12,6 +12,7 @@ void printUsage() {
         "Usage: dhankhet [options]\n"
         "  --time H          start at hour H (0-24), e.g. --time 18.5\n"
         "  --rain            start with monsoon rain\n"
+        "  --weather W       start with clear, cloudy, rain or fog\n"
         "  --crop N          crop stage: 0 seedlings, 1 growing, 2 ripe\n"
         "  --paused          start with time paused\n"
         "  --no-help         start with the controls panel hidden\n"
@@ -34,7 +35,17 @@ bool parseCommandLine(int argc, char **argv, Options &o) {
             o.hasTime = true;
             o.time = static_cast<float>(std::atof(argv[++i]));
         } else if (!std::strcmp(a, "--rain")) {
-            o.rain = true;
+            o.weather = 2;
+        } else if (!std::strcmp(a, "--weather") && hasNext) {
+            const char *v = argv[++i];
+            if      (!std::strcmp(v, "clear"))  o.weather = 0;
+            else if (!std::strcmp(v, "cloudy")) o.weather = 1;
+            else if (!std::strcmp(v, "rain"))   o.weather = 2;
+            else if (!std::strcmp(v, "fog"))    o.weather = 3;
+            else {
+                std::printf("Bad --weather value, expected clear, cloudy, rain or fog\n");
+                return false;
+            }
         } else if (!std::strcmp(a, "--crop") && hasNext) {
             o.crop = std::max(0, std::min(2, std::atoi(argv[++i])));
         } else if (!std::strcmp(a, "--paused")) {

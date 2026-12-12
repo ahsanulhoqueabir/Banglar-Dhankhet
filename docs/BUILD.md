@@ -89,7 +89,7 @@ cmake --build build --target dhankhet_legacy
 
 ## Tests
 
-The movement and collision checks run without a window:
+The movement, collision and sound-synthesis checks run without a window:
 
 ```bash
 cmake -S . -B build -DDHANKHET_BUILD_TESTS=ON
@@ -105,6 +105,6 @@ ctest --test-dir build --output-on-failure
 | "Could not read shader files" | Run the program from the build folder, or keep `shaders/` and `assets/` next to the executable. |
 | CMake cannot download GLFW, GLM, ImGui or miniaudio | Check the internet connection and that Git is installed and on the PATH. |
 | No sound | The program prints "No audio device found" and runs silently. Check the system's output device, and that the volume in the `Esc` menu is not at zero. On Linux, ALSA or PulseAudio messages in the terminal are harmless. |
-| Low frame rate | Open the `Esc` menu and turn off "Reflections in the water" (it draws the scene a second time at half size). |
+| Low frame rate | Open the `Esc` menu and turn off "Shadows" and "Reflections in the water" (each draws the scene an extra time). |
 | The mouse pointer is visible while walking | Click inside the window to look around again (the pointer is freed when the window loses focus). |
 | Linux: "Failed to find wayland-scanner" | Install `libwayland-dev wayland-protocols libxkbcommon-dev`, or configure with `-DGLFW_BUILD_WAYLAND=OFF` for an X11-only build. |

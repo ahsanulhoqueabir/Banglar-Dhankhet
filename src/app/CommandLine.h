@@ -8,7 +8,7 @@ namespace dk {
 struct Options {
     bool  hasTime = false;
     float time = 6.0f;
-    bool  rain = false;
+    int   weather = -1;         // -1 = default (clear); else a WeatherState
     int   crop = -1;            // -1 = default
     bool  paused = false;
     bool  noHelp = false;

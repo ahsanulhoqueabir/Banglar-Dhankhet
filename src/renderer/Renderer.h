@@ -39,7 +39,15 @@ struct FrameUniforms {
     float     fogStart = 40.0f;
     float     fogEnd   = 135.0f;
     glm::vec4 clipPlane{0.0f};      // used while GL_CLIP_DISTANCE0 is enabled
+    // Shadow map (texture unit 7). The map is looked up from light space.
+    bool      shadowOn = false;
+    glm::mat4 shadowMatrix{1.0f};
+    float     shadowStrength = 1.0f;   // 0 no shadows .. 1 full (less in overcast weather)
+    float     shadowTexel = 1.0f / 2048.0f;
 };
+
+// Texture unit that holds the shadow map.
+constexpr int SHADOW_UNIT = 7;
 
 class Renderer {
 public:
