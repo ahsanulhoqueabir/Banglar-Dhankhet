@@ -2,7 +2,12 @@
 #pragma once
 
 #include "app/CommandLine.h"
+#include "app/Settings.h"
+#include "gameplay/Collision.h"
+#include "gameplay/Footsteps.h"
 #include "gameplay/OrbitCamera.h"
+#include "gameplay/Player.h"
+#include "platform/Audio.h"
 #include "platform/Window.h"
 #include "renderer/Renderer.h"
 #include "ui/Hud.h"
@@ -23,11 +28,18 @@ public:
     void onMouseButton(int button, int action);
     void onCursor(double x, double y);
     void onScroll(double dy);
+    void onFocus(bool focused);
 
 private:
     void applyOptions(const Options &options);
     void update(float dt);
     void pollHeldKeys(float dt);
+    PlayerInput readPlayerInput(float dt);
+    void setWalking(bool walking);
+    void setMenuOpen(bool open);
+    void updateMouseCapture();
+    void applySettings();
+    const Camera &activeCamera() const;
     void renderFrame();
     FrameUniforms frameUniforms(const CameraView &view, float aspect) const;
     void renderScene(const CameraView &view, const glm::mat4 &viewProj);
@@ -38,12 +50,25 @@ private:
     Hud         m_hud;
     World       m_world;
     OrbitCamera m_camera;
+    Player      m_player;
+    Collision   m_collision;
+    Audio       m_audio;
+    Footsteps   m_footsteps;
+    Settings    m_settings;
     Terrain     m_terrain;
     Water       m_water;
     RiceField   m_rice;
 
+    bool   m_walking = true;            // first person, or the overview camera
+    bool   m_menuOpen = false;
+    bool   m_captured = false;          // mouse pointer hidden for looking around
+    bool   m_interactive = true;        // false when only rendering a screenshot
+    bool   m_jumpQueued = false;
+    glm::vec2 m_overviewStart{0.0f};    // orbit target when the overview opened
     bool   m_orbiting = false, m_panning = false;
     double m_lastX = 0.0, m_lastY = 0.0;
+    float  m_lookDx = 0.0f, m_lookDy = 0.0f;      // mouse movement since last frame
+    float  m_smoothDx = 0.0f, m_smoothDy = 0.0f;
     std::string m_pendingShot;
 };
 

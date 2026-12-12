@@ -10,10 +10,11 @@ stages and explore the scene freely.
 
 > **Project status:** this is version 2, which is being built in phases
 > (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)). Phase 1 moved the
-> original scene onto a modular, shader-based renderer. Phase 2 replaces the
+> original scene onto a modular, shader-based renderer. Phase 2 replaced the
 > four plots with a full landscape of irregular paddy fields, textured terrain,
-> dense instanced rice and shaded water. Later phases add first-person walking,
-> richer vegetation, a guided tour and more. The original
+> dense instanced rice and shaded water. Phase 3 lets you explore it on foot in
+> first person. Later phases add richer vegetation, atmosphere, a guided tour
+> and more. The original
 > single-file version is kept in [`legacy/`](legacy/).
 
 ---
@@ -29,6 +30,15 @@ stages and explore the scene freely.
 - A winding irrigation canal with a bamboo footbridge, a drainage ditch with a plank crossing, and a dirt road
 - A raised homestead with the hut, haystacks and a hurricane lantern, beside a village pond with brick bathing steps
 - Palm and leafy trees around the homestead, pond, canal and road, and a ring of distant villages and tree lines
+
+**Exploring on foot**
+- First-person walking is the default view: look around with the mouse and walk with `W` `A` `S` `D`, at a realistic 1.4 m/s (3.5 m/s running)
+- Your feet follow the ground: up onto the ridges, over the bamboo footbridge, down the brick pond steps, with smoothed steps and a gentle head bob
+- The ground changes how you move and sound: wading through paddy water is slow and splashy, mud squelches, ridges crunch, grass rustles and the bridge knocks hollow
+- Trees, the hut, haystacks and the farmer are solid; the canal and the pond are too deep to walk into
+- Jump and crouch, and an overview camera (`V`) for seeing the whole landscape from above
+- A pause menu (`Esc`) with mouse sensitivity, invert Y, field of view, head bob and volume
+- A gamepad also works (left stick to walk, right stick to look)
 
 **Day and night**
 - A 24-hour cycle with smooth sky colour keyframes
@@ -48,49 +58,68 @@ stages and explore the scene freely.
 | 18:30-05:00 | Sits on his cane stool by the lantern, with his spade against the wall |
 
 **Interactive features**
-- **Monsoon rain (M):** falling rain, a grey sky, thicker fog, darker clouds and stronger wind. Turning it on or off fades smoothly.
+- **Monsoon rain (R):** falling rain, a grey sky, thicker fog, darker clouds and stronger wind. Turning it on or off fades smoothly.
 - **Crop stages (G):** seedlings, green growing rice and ripe rice. Haystacks appear at harvest.
-- **Follow camera (C):** the camera glides along behind the farmer.
+- **Follow camera (C, overview):** the overview camera glides along behind the farmer.
 - **Time control:** pause, six speeds, step time by 30 minutes, six presets, restart the day
-- **On-screen panels:** an information panel, a 24-hour timeline coloured by the sky, a controls panel and short notifications
-- **Screenshots (P):** saved as `.png` files in the current folder
-- **Fullscreen (F11)**, mouse-wheel zoom and right-drag panning
+- **On-screen panels:** an information panel (including the surface underfoot), a 24-hour timeline coloured by the sky, a controls panel and short notifications
+- **Screenshots (F12):** saved as `.png` files in the current folder
+- **Fullscreen (F11)**
 
 ---
 
 ## Controls
 
+**Walking (first person, the default)**
+
 | Input | Action |
 |-------|--------|
-| Left mouse drag | Orbit the camera |
+| Mouse | Look around (click the window if the pointer is showing) |
+| `W` `A` `S` `D` or arrow keys | Walk |
+| `Shift` (hold) | Run |
+| `Ctrl` (hold) | Crouch |
+| `Space` | Jump |
+| `V` | Switch to the overview camera |
+
+**Overview camera**
+
+| Input | Action |
+|-------|--------|
+| Left mouse drag, arrow keys | Orbit the camera |
 | Right mouse drag | Pan the camera |
 | Mouse wheel, `+` / `-` | Zoom |
-| `W` `A` `S` `D` (hold) | Move the camera (relative to the view) |
-| Arrow keys (hold) | Orbit the camera |
+| `W` `A` `S` `D` (hold) | Move the camera |
 | `C` | Follow the farmer on/off |
-| `R` | Reset the camera |
-| `Space` | Pause / resume time |
+| `Backspace` | Reset the camera |
+| `V` | Walk again, from the spot the camera is looking at |
+
+**Both views**
+
+| Input | Action |
+|-------|--------|
+| `P` | Pause / resume time |
 | `[` / `]` | Slower / faster (0.25x - 8x) |
 | `,` / `.` | Step time back / forward 30 minutes |
 | `1`-`6` | Presets: Dawn 06:00, Morning 09:00, Noon 12:00, Afternoon 16:00, Dusk 18:30, Night 22:00 (each one also pauses time) |
-| `T` | Restart the day at 05:00 |
-| `M` | Monsoon rain on/off |
+| `N` | New day, starting at 05:00 |
+| `R` | Monsoon rain on/off |
 | `G` | Next crop stage |
 | `F` | Freeze / resume all motion (the clock keeps running) |
-| `P` | Save a screenshot |
+| `F12` | Save a screenshot |
 | `H` | Show / hide the controls panel |
 | `F11` | Fullscreen |
-| `Esc` | Quit |
+| `Esc` | Pause menu: settings, resume, quit |
 
-At 1x speed a full day takes 2.5 minutes. First-person walking with the
-mouse and keyboard arrives in Phase 3.
+At 1x speed a full day takes 2.5 minutes. Several keys moved in Phase 3 so
+that walking could use `W` `A` `S` `D`, `Space`, `Shift` and `Ctrl`; the
+letters `M` and `T` are kept free for the map and the guided tour.
 
 ---
 
 ## Building
 
 You need a C++17 compiler, CMake 3.20 or newer, Git and a graphics driver
-with OpenGL 3.3. CMake downloads the libraries (GLFW, GLM, Dear ImGui) the
+with OpenGL 3.3. CMake downloads the libraries (GLFW, GLM, Dear ImGui, miniaudio) the
 first time you configure.
 
 ```bash
@@ -117,7 +146,10 @@ dhankhet --rain --crop 2                   start in the rain with ripe rice
 dhankhet --paused --no-help                start paused with the controls panel hidden
 dhankhet --size 1920x1080                  open a larger window
 dhankhet --time 22 --screenshot night.png  render one frame to a file and quit
-dhankhet --view 36,14,20,12,9              start the camera close to the rice (X,Z,YAW,PITCH,DIST)
+dhankhet --walk 84,21,180,-22              start walking at the pond steps (X,Z,YAW,PITCH)
+dhankhet --overview                        start in the overview camera
+dhankhet --view 36,14,20,12,9              start the overview camera close to the rice (X,Z,YAW,PITCH,DIST)
+dhankhet --no-audio                        start with sound off
 dhankhet --help                            list all options
 ```
 

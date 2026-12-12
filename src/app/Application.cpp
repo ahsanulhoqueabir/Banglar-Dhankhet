@@ -6,6 +6,7 @@
 #include "world/Effects.h"
 #include "world/Environment.h"
 #include "world/Farmer.h"
+#include "world/FieldLayout.h"
 #include "world/Fields.h"
 #include "world/Sky.h"
 #include "world/Village.h"
@@ -13,6 +14,7 @@
 #include <GLFW/glfw3.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 namespace dk {
@@ -20,8 +22,15 @@ namespace {
 
 const char *APP_TITLE = "Banglar Dhankhet - A Day in the Rice Fields of Bangladesh";
 
-constexpr float MOVE_SPEED  = 28.0f;   // metres per second for W A S D
+constexpr float MOVE_SPEED  = 28.0f;   // overview camera: metres per second for W A S D
 constexpr float ORBIT_SPEED = 1.6f;    // radians per second for the arrow keys
+constexpr float LOOK_PER_PIXEL = 0.0022f;   // radians at sensitivity 1
+constexpr float PAD_LOOK_SPEED = 2.6f;      // radians per second at full stick
+constexpr float PAD_DEADZONE   = 0.15f;
+
+// Where a visit starts: on the raised walkway, looking east along it towards
+// the homestead with paddies on both sides.
+constexpr float START_X = 14.0f, START_YAW = -84.0f, START_PITCH = -4.0f;
 
 Application *appFrom(GLFWwindow *w) {
     return static_cast<Application *>(glfwGetWindowUserPointer(w));
@@ -34,6 +43,12 @@ void mouseButtonCallback(GLFWwindow *w, int button, int action, int) {
 }
 void cursorCallback(GLFWwindow *w, double x, double y) { appFrom(w)->onCursor(x, y); }
 void scrollCallback(GLFWwindow *w, double, double dy) { appFrom(w)->onScroll(dy); }
+void focusCallback(GLFWwindow *w, int focused) { appFrom(w)->onFocus(focused != 0); }
+
+float deadzone(float v) {
+    if (std::fabs(v) < PAD_DEADZONE) return 0.0f;
+    return (v - std::copysign(PAD_DEADZONE, v)) / (1.0f - PAD_DEADZONE);
+}
 
 } // namespace
 
@@ -49,6 +64,8 @@ int Application::run(const Options &options) {
     glfwSetMouseButtonCallback(win, mouseButtonCallback);
     glfwSetCursorPosCallback(win, cursorCallback);
     glfwSetScrollCallback(win, scrollCallback);
+    glfwSetWindowFocusCallback(win, focusCallback);
+    m_interactive = !screenshotMode;
 
     if (!m_renderer.init() || !m_hud.init(win) || !m_terrain.init() || !m_water.init() ||
         !m_rice.init()) {
@@ -57,16 +74,27 @@ int Application::run(const Options &options) {
         return 1;
     }
 
+    m_collision.build();
+    if (m_interactive && !options.noAudio && m_audio.init()) m_footsteps.init(m_audio);
+
     m_camera.reset();
+    m_world.update(0.0f, true);          // place the farmer before the player
+    {
+        const FieldLayout &L = layout();
+        m_player.place(START_X, L.walkwayZ(START_X), START_YAW, START_PITCH, m_world, m_collision);
+    }
     applyOptions(options);
-    m_world.update(0.0f, true);          // place the farmer before frame 1
+    m_world.update(0.0f, true);          // again, for the start time from the options
+    applySettings();
+    updateMouseCapture();
 
     if (screenshotMode) {
         m_pendingShot = options.screenshot;
         renderFrame();
     } else {
-        m_hud.toast("Welcome to Banglar Dhankhet");
-        std::printf("Banglar Dhankhet - press H in the window for controls, Esc to quit.\n");
+        m_hud.toast(m_walking ? "Welcome - use the mouse to look and W A S D to walk"
+                              : "Welcome to Banglar Dhankhet");
+        std::printf("Banglar Dhankhet - press H in the window for controls, Esc for the menu.\n");
         double last = m_window.time();
         while (!m_window.shouldClose()) {
             m_window.pollEvents();
@@ -78,6 +106,7 @@ int Application::run(const Options &options) {
         }
     }
 
+    m_audio.shutdown();
     m_hud.shutdown();
     m_renderer.shutdown();
     m_window.destroy();
@@ -94,17 +123,129 @@ void Application::applyOptions(const Options &o) {
     if (o.paused) m_world.clock.paused = true;
     if (o.noHelp) m_hud.showHelp = false;
     if (o.hasView) m_camera.set(o.viewX, o.viewZ, o.viewYaw, o.viewPitch, o.viewDist);
+    if (o.hasWalk) m_player.place(o.walkX, o.walkZ, o.walkYaw, o.walkPitch, m_world, m_collision);
+    if (o.noAudio) m_settings.masterVolume = 0.0f;
+    m_walking = !(o.overview || o.hasView);
+    m_overviewStart = m_camera.target();
+}
+
+void Application::applySettings() {
+    m_player.settings.fovDeg = m_settings.fovDeg;
+    m_player.settings.headBob = m_settings.headBob;
+    m_audio.setMasterVolume(m_settings.masterVolume);
+    m_footsteps.volume = m_settings.footstepVolume;
+}
+
+const Camera &Application::activeCamera() const {
+    if (m_walking) return m_player;
+    return m_camera;
+}
+
+// Hide the pointer and read raw mouse movement while walking; free it for
+// the menu and the overview camera.
+void Application::updateMouseCapture() {
+    if (!m_interactive) return;
+    GLFWwindow *w = m_window.handle();
+    bool want = m_walking && !m_menuOpen && glfwGetWindowAttrib(w, GLFW_FOCUSED);
+    if (want == m_captured) return;
+    m_captured = want;
+    glfwSetInputMode(w, GLFW_CURSOR, want ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+    if (glfwRawMouseMotionSupported())
+        glfwSetInputMode(w, GLFW_RAW_MOUSE_MOTION, want ? GLFW_TRUE : GLFW_FALSE);
+    glfwGetCursorPos(w, &m_lastX, &m_lastY);
+    m_lookDx = m_lookDy = m_smoothDx = m_smoothDy = 0.0f;
+    m_hud.setMouseEnabled(!want);
+}
+
+void Application::setWalking(bool walking) {
+    if (walking == m_walking) return;
+    if (walking) {
+        // Walk from where the overview camera is looking, if it was moved and
+        // the spot is walkable; otherwise carry on from where the walk ended.
+        glm::vec2 t = m_camera.target();
+        float yawDeg = m_camera.yaw() * RAD2DEG;
+        if (glm::length(t - m_overviewStart) > 2.0f && !m_collision.blocked(t)) {
+            m_player.place(t.x, t.y, yawDeg, -4.0f, m_world, m_collision);
+            m_hud.toast("Walking from here");
+        } else {
+            m_hud.toast("Walking");
+        }
+    } else {
+        glm::vec3 f = m_player.feet();
+        m_camera.set(f.x, f.z, m_player.yaw() * RAD2DEG, 32.0f, 26.0f);
+        m_overviewStart = m_camera.target();
+        m_hud.toast("Overview camera - press V to walk again");
+    }
+    m_walking = walking;
+    m_orbiting = m_panning = false;
+    updateMouseCapture();
+}
+
+void Application::setMenuOpen(bool open) {
+    m_menuOpen = open;
+    if (!open) applySettings();
+    updateMouseCapture();
 }
 
 void Application::update(float dt) {
+    m_hud.update(dt);
+    if (m_menuOpen) {
+        applySettings();                 // settings change live behind the menu
+        return;                          // the menu pauses the simulation
+    }
     pollHeldKeys(dt);
     m_world.update(dt, false);
     m_camera.update(m_world.farmer, dt);
-    m_hud.update(dt);
+    if (m_walking) {
+        m_player.update(readPlayerInput(dt), dt, m_world, m_collision);
+        for (const FootstepEvent &e : m_player.takeFootsteps())
+            m_footsteps.step(e.surface, e.strength, e.side);
+    }
 }
 
-// Smooth movement while W A S D or the arrow keys are held down.
+// Keyboard, mouse and (if one is connected) gamepad input for walking.
+PlayerInput Application::readPlayerInput(float dt) {
+    GLFWwindow *w = m_window.handle();
+    auto down = [w](int key) { return glfwGetKey(w, key) == GLFW_PRESS; };
+    PlayerInput in;
+    if (down(GLFW_KEY_W) || down(GLFW_KEY_UP))    in.forward += 1.0f;
+    if (down(GLFW_KEY_S) || down(GLFW_KEY_DOWN))  in.forward -= 1.0f;
+    if (down(GLFW_KEY_D) || down(GLFW_KEY_RIGHT)) in.right += 1.0f;
+    if (down(GLFW_KEY_A) || down(GLFW_KEY_LEFT))  in.right -= 1.0f;
+    in.run = down(GLFW_KEY_LEFT_SHIFT) || down(GLFW_KEY_RIGHT_SHIFT);
+    in.crouch = down(GLFW_KEY_LEFT_CONTROL) || down(GLFW_KEY_RIGHT_CONTROL);
+    in.jump = m_jumpQueued;
+    m_jumpQueued = false;
+
+    // Light smoothing takes the edge off uneven mouse reports.
+    m_smoothDx = lerpf(m_lookDx, m_smoothDx, 0.35f);
+    m_smoothDy = lerpf(m_lookDy, m_smoothDy, 0.35f);
+    m_lookDx = m_lookDy = 0.0f;
+    float k = LOOK_PER_PIXEL * m_settings.mouseSensitivity;
+    in.lookX = m_smoothDx * k;
+    in.lookY = m_smoothDy * k * (m_settings.invertY ? -1.0f : 1.0f);
+
+    GLFWgamepadstate pad;
+    if (glfwJoystickIsGamepad(GLFW_JOYSTICK_1) && glfwGetGamepadState(GLFW_JOYSTICK_1, &pad)) {
+        in.forward -= deadzone(pad.axes[GLFW_GAMEPAD_AXIS_LEFT_Y]);
+        in.right   += deadzone(pad.axes[GLFW_GAMEPAD_AXIS_LEFT_X]);
+        float pk = PAD_LOOK_SPEED * m_settings.mouseSensitivity * dt;
+        in.lookX += deadzone(pad.axes[GLFW_GAMEPAD_AXIS_RIGHT_X]) * pk;
+        in.lookY += deadzone(pad.axes[GLFW_GAMEPAD_AXIS_RIGHT_Y]) * pk *
+                    (m_settings.invertY ? -1.0f : 1.0f);
+        in.run    = in.run || pad.buttons[GLFW_GAMEPAD_BUTTON_LEFT_THUMB] ||
+                    pad.buttons[GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER];
+        in.crouch = in.crouch || pad.buttons[GLFW_GAMEPAD_BUTTON_B];
+        in.jump   = in.jump || pad.buttons[GLFW_GAMEPAD_BUTTON_A];
+    }
+    in.forward = clampf(in.forward, -1.0f, 1.0f);
+    in.right = clampf(in.right, -1.0f, 1.0f);
+    return in;
+}
+
+// Overview camera: smooth movement while W A S D or the arrow keys are held.
 void Application::pollHeldKeys(float dt) {
+    if (m_walking) return;
     GLFWwindow *w = m_window.handle();
     auto down = [w](int key) { return glfwGetKey(w, key) == GLFW_PRESS; };
     float fwd = 0.0f, right = 0.0f;
@@ -128,7 +269,8 @@ void Application::pollHeldKeys(float dt) {
 FrameUniforms Application::frameUniforms(const CameraView &view, float aspect) const {
     const Environment &e = m_world.env;
     FrameUniforms f;
-    f.viewProj = m_camera.projection(aspect) * m_camera.viewMatrix();
+    const Camera &cam = activeCamera();
+    f.viewProj = cam.projection(aspect) * cam.viewMatrix();
     f.eye = glm::vec3(view.eye[0], view.eye[1], view.eye[2]);
 
     float base = 0.30f + 0.20f * e.strength;          // never pitch black
@@ -221,13 +363,19 @@ void Application::renderFrame() {
     m_window.framebufferSize(fbw, fbh);
     if (fbw <= 0 || fbh <= 0) return;      // minimised
     const float aspect = static_cast<float>(fbw) / static_cast<float>(fbh);
-    const CameraView view = m_camera.view();
+    const CameraView view = activeCamera().view();
     const Environment &e = m_world.env;
 
     FrameUniforms fu = frameUniforms(view, aspect);
     m_renderer.beginFrame(fbw, fbh, glm::vec3(e.zenith[0], e.zenith[1], e.zenith[2]), fu);
     renderScene(view, fu.viewProj);
-    m_hud.render(m_world, m_camera);
+    HudStatus status;
+    status.walking = m_walking;
+    status.following = m_camera.following();
+    status.ground = m_walking ? surfaceName(m_player.ground().surface) : nullptr;
+    MenuAction action = m_hud.render(m_world, status, m_menuOpen ? &m_settings : nullptr);
+    if (action == MenuAction::Resume) setMenuOpen(false);
+    if (action == MenuAction::Quit) m_window.requestClose();
 
     if (!m_pendingShot.empty()) {
         std::string path = m_pendingShot;
@@ -243,10 +391,14 @@ void Application::renderFrame() {
 // --- Input -------------------------------------------------------------------
 
 void Application::onChar(unsigned int c) {
+    if (m_menuOpen) return;
     char msg[96];
     Clock &clock = m_world.clock;
     switch (c) {
         case ' ':
+            if (m_walking) m_jumpQueued = true;
+            break;
+        case 'p': case 'P':
             clock.paused = !clock.paused;
             m_hud.toast(clock.paused ? "Time paused" : "Time running");
             break;
@@ -258,7 +410,7 @@ void Application::onChar(unsigned int c) {
             break;
         case ',': case '<': m_world.jumpToHour(clock.hour - SCRUB_HOURS); break;
         case '.': case '>': m_world.jumpToHour(clock.hour + SCRUB_HOURS); break;
-        case 't': case 'T':
+        case 'n': case 'N':
             clock.paused = false;
             m_world.jumpToHour(5.0f);
             m_hud.toast("New day - 05:00 AM");
@@ -267,7 +419,7 @@ void Application::onChar(unsigned int c) {
             clock.animate = !clock.animate;
             m_hud.toast(clock.animate ? "Motion resumed" : "Motion frozen");
             break;
-        case 'm': case 'M':
+        case 'r': case 'R':
             m_world.weather.raining = !m_world.weather.raining;
             m_hud.toast(m_world.weather.raining ? "Monsoon rain begins" : "The rain clears");
             break;
@@ -276,18 +428,15 @@ void Application::onChar(unsigned int c) {
             std::snprintf(msg, sizeof(msg), "Crop: %s", cropName(m_world.crop.stage));
             m_hud.toast(msg);
             break;
+        case 'v': case 'V': setWalking(!m_walking); break;
         case 'c': case 'C':
+            if (m_walking) break;
             m_camera.setFollow(!m_camera.following());
             m_hud.toast(m_camera.following() ? "Camera: following the farmer" : "Camera: free");
             break;
-        case 'r': case 'R':
-            m_camera.reset();
-            m_hud.toast("Camera reset");
-            break;
         case 'h': case 'H': m_hud.showHelp = !m_hud.showHelp; break;
-        case 'p': case 'P': m_pendingShot = nextScreenshotName(); break;
-        case '+': case '=': m_camera.zoom(-OrbitCamera::ZOOM_STEP); break;
-        case '-': case '_': m_camera.zoom(OrbitCamera::ZOOM_STEP);  break;
+        case '+': case '=': if (!m_walking) m_camera.zoom(-OrbitCamera::ZOOM_STEP); break;
+        case '-': case '_': if (!m_walking) m_camera.zoom(OrbitCamera::ZOOM_STEP);  break;
         case '1': case '2': case '3': case '4': case '5': case '6': {
             static const float HOURS[6] = {6.0f, 9.0f, 12.0f, 16.0f, 18.5f, 22.0f};
             static const char *NAMES[6] = {"Dawn - 06:00 AM", "Morning - 09:00 AM",
@@ -305,12 +454,28 @@ void Application::onChar(unsigned int c) {
 
 void Application::onKey(int key, int action) {
     if (action != GLFW_PRESS) return;
-    if (key == GLFW_KEY_ESCAPE) m_window.requestClose();
+    if (key == GLFW_KEY_ESCAPE) setMenuOpen(!m_menuOpen);
     if (key == GLFW_KEY_F11) m_window.toggleFullscreen();
+    if (key == GLFW_KEY_F12 || key == GLFW_KEY_PRINT_SCREEN) m_pendingShot = nextScreenshotName();
+    if (m_menuOpen) return;
+    if (key == GLFW_KEY_BACKSPACE && !m_walking) {
+        m_camera.reset();
+        m_overviewStart = m_camera.target();
+        m_hud.toast("Camera reset");
+    }
+}
+
+void Application::onFocus(bool) {
+    updateMouseCapture();
 }
 
 void Application::onMouseButton(int button, int action) {
     bool down = (action == GLFW_PRESS);
+    if (m_menuOpen) return;
+    if (m_walking) {
+        if (down && !m_captured) updateMouseCapture();   // click to look around again
+        return;
+    }
     if (button == GLFW_MOUSE_BUTTON_LEFT)  m_orbiting = down;
     if (button == GLFW_MOUSE_BUTTON_RIGHT) m_panning = down;
     glfwGetCursorPos(m_window.handle(), &m_lastX, &m_lastY);
@@ -319,6 +484,12 @@ void Application::onMouseButton(int button, int action) {
 void Application::onCursor(double x, double y) {
     float dx = static_cast<float>(x - m_lastX), dy = static_cast<float>(y - m_lastY);
     m_lastX = x; m_lastY = y;
+    if (m_captured) {
+        m_lookDx += dx;
+        m_lookDy += dy;
+        return;
+    }
+    if (m_menuOpen || m_walking) return;
     if (m_orbiting) {
         m_camera.orbit(dx * 0.005f, dy * 0.005f);
     } else if (m_panning) {
@@ -328,6 +499,7 @@ void Application::onCursor(double x, double y) {
 }
 
 void Application::onScroll(double dy) {
+    if (m_menuOpen || m_walking) return;
     if (dy > 0.0) m_camera.zoom(-OrbitCamera::ZOOM_STEP);
     if (dy < 0.0) m_camera.zoom(OrbitCamera::ZOOM_STEP);
 }

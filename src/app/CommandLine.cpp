@@ -16,8 +16,12 @@ void printUsage() {
         "  --paused          start with time paused\n"
         "  --no-help         start with the controls panel hidden\n"
         "  --size WxH        window size, e.g. --size 1920x1080\n"
-        "  --view X,Z,YAW,PITCH,DIST   start the camera looking at (X, Z)\n"
+        "  --overview        start in the overview (orbit) camera instead of walking\n"
+        "  --view X,Z,YAW,PITCH,DIST   start the overview camera looking at (X, Z)\n"
         "                    from YAW/PITCH (degrees) at DIST metres\n"
+        "  --walk X,Z,YAW,PITCH        start walking at (X, Z), looking towards\n"
+        "                    YAW/PITCH (degrees; yaw 0 = north, 90 = west)\n"
+        "  --no-audio        start with sound off\n"
         "  --screenshot F    render one frame to F (.png or .bmp) and exit\n"
         "  --help            show this list\n");
 }
@@ -52,6 +56,17 @@ bool parseCommandLine(int argc, char **argv, Options &o) {
                 return false;
             }
             o.hasView = true;
+        } else if (!std::strcmp(a, "--walk") && hasNext) {
+            if (std::sscanf(argv[++i], "%f,%f,%f,%f", &o.walkX, &o.walkZ, &o.walkYaw,
+                            &o.walkPitch) != 4) {
+                std::printf("Bad --walk value, expected X,Z,YAW,PITCH\n");
+                return false;
+            }
+            o.hasWalk = true;
+        } else if (!std::strcmp(a, "--overview")) {
+            o.overview = true;
+        } else if (!std::strcmp(a, "--no-audio")) {
+            o.noAudio = true;
         } else if (!std::strcmp(a, "--screenshot") && hasNext) {
             o.screenshot = argv[++i];
         } else if (!std::strcmp(a, "--help") || !std::strcmp(a, "-h")) {

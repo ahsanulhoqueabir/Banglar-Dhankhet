@@ -1,14 +1,15 @@
 // Overview camera that orbits, pans and zooms around a target on the ground.
-// (The first-person walking camera arrives in Phase 3.)
+// The visitor switches between this and first-person walking with V.
 #pragma once
 
+#include "gameplay/Camera.h"
 #include "world/World.h"
 
 #include <glm/glm.hpp>
 
 namespace dk {
 
-class OrbitCamera {
+class OrbitCamera : public Camera {
 public:
     static constexpr float MIN_DIST   = 3.0f;
     static constexpr float MAX_DIST   = 180.0f;
@@ -35,9 +36,11 @@ public:
     float distance() const { return m_dist; }
 
     // Fill the view basis and return view and projection matrices.
-    CameraView view() const;
-    glm::mat4 viewMatrix() const;
-    glm::mat4 projection(float aspect) const;
+    CameraView view() const override;
+    glm::mat4 viewMatrix() const override;
+    glm::mat4 projection(float aspect) const override;
+    float yaw() const { return m_yaw; }
+    glm::vec2 target() const { return {m_tx, m_tz}; }
 
 private:
     float m_yaw = 0.0f, m_pitch = 0.32f, m_dist = 60.0f;

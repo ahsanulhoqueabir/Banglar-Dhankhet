@@ -16,6 +16,10 @@ struct Options {
     int   width = 1280, height = 720;
     bool  hasView = false;      // --view: orbit camera target, angles and distance
     float viewX = 0, viewZ = 0, viewYaw = 0, viewPitch = 0.3f, viewDist = 60.0f;
+    bool  hasWalk = false;      // --walk: first-person start position and view
+    float walkX = 0, walkZ = 0, walkYaw = 0, walkPitch = 0;
+    bool  overview = false;     // start in the orbit camera (also implied by --view)
+    bool  noAudio = false;
 };
 
 // Returns false if the program should exit (bad option or --help).
