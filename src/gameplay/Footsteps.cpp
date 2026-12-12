@@ -1,6 +1,7 @@
 #include "gameplay/Footsteps.h"
 
 #include "core/MathUtil.h"
+#include "core/Synth.h"
 #include "platform/Audio.h"
 
 #include <cmath>
@@ -10,45 +11,7 @@
 namespace dk {
 namespace {
 
-constexpr float SR = static_cast<float>(Audio::SAMPLE_RATE);
-
-// Small deterministic noise source so the sounds are the same on every run.
-struct Rng {
-    uint32_t s;
-    explicit Rng(uint32_t seed) : s(seed * 747796405u + 2891336453u) {}
-    float next() {                                  // -1..1
-        s ^= s << 13; s ^= s >> 17; s ^= s << 5;
-        return (s & 0xFFFFFF) / 8388607.5f - 1.0f;
-    }
-    float uni() { return next() * 0.5f + 0.5f; }   // 0..1
-};
-
-// One-pole low-pass filter; high-pass is the input minus the low-pass.
-struct OnePole {
-    float a = 0.0f, z = 0.0f;
-    explicit OnePole(float cutoff) : a(1.0f - std::exp(-2.0f * PI * cutoff / SR)) {}
-    float lp(float x) { z += a * (x - z); return z; }
-    float hp(float x) { return x - lp(x); }
-};
-
-std::vector<float> buffer(float seconds) {
-    return std::vector<float>(static_cast<size_t>(seconds * SR), 0.0f);
-}
-
-// Fast attack, exponential decay.
-float env(float t, float attack, float decay) {
-    if (t < 0.0f) return 0.0f;
-    return (t < attack ? t / attack : 1.0f) * std::exp(-(t - std::min(t, attack)) / decay);
-}
-
-void normalise(std::vector<float> &b, float peak) {
-    float m = 1e-6f;
-    for (float v : b) m = std::max(m, std::fabs(v));
-    for (float &v : b) v *= peak / m;
-    // Short fade-out so the end never clicks.
-    size_t fade = std::min<size_t>(b.size(), 256);
-    for (size_t i = 0; i < fade; ++i) b[b.size() - 1 - i] *= static_cast<float>(i) / static_cast<float>(fade);
-}
+using namespace synth;
 
 // Grass: a soft rustle of thin blades, a few overlapping high crackles.
 std::vector<float> grass(Rng &r) {

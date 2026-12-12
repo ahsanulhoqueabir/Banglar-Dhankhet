@@ -47,8 +47,11 @@ bool needsDetail(float x0, float z0, float size) {
         return true;                                                               // canal
     if (overlaps(L.roadX(0.0f) - 8.0f, -NEAR_EXTENT, L.roadX(0.0f) + 8.0f, NEAR_EXTENT))
         return true;                                                               // road
-    glm::vec2 h = L.homesteadCenter(), p = L.pondCenter();
-    if (overlaps(h.x - 22.0f, h.y - 18.0f, h.x + 22.0f, h.y + 18.0f)) return true;
+    glm::vec2 p = L.pondCenter();
+    for (const FieldLayout::Mound &m : L.mounds())
+        if (overlaps(m.center.x - m.radii.x - 4.0f, m.center.y - m.radii.y - 4.0f,
+                     m.center.x + m.radii.x + 4.0f, m.center.y + m.radii.y + 4.0f))
+            return true;
     if (overlaps(p.x - 13.0f, p.y - 10.0f, p.x + 13.0f, p.y + 10.0f)) return true;
     return false;
 }

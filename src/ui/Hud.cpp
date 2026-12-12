@@ -104,7 +104,7 @@ MenuAction Hud::render(const World &world, const HudStatus &status, Settings *me
                            : status.following ? "Overview, following the farmer"
                                               : "Overview (free orbit)";
     const char *labels[5][2] = {
-        {"Weather", world.weather.raining ? "Monsoon rain" : "Clear sky"},
+        {"Weather", weatherName(world.weather.state)},
         {"Crop", cropName(world.crop.stage)},
         {"Farmer", farmerStatus(world.farmer)},
         {"Camera", cameraText},
@@ -260,10 +260,12 @@ MenuAction Hud::drawMenu(Settings &st, ImVec2 screen) {
     ImGui::Spacing();
     ImGui::TextUnformatted("Graphics");
     ImGui::Checkbox("Reflections in the water", &st.waterReflections);
+    ImGui::Checkbox("Shadows", &st.shadows);
     ImGui::Spacing();
     ImGui::TextUnformatted("Sound");
     ImGui::SliderFloat("Master volume", &st.masterVolume, 0.0f, 1.0f, "%.2f");
     ImGui::SliderFloat("Footsteps", &st.footstepVolume, 0.0f, 1.0f, "%.2f");
+    ImGui::SliderFloat("Ambience", &st.ambienceVolume, 0.0f, 1.0f, "%.2f");
     ImGui::PopItemWidth();
     ImGui::Spacing();
     ImGui::TextDisabled("Press H at any time to show or hide the controls.");

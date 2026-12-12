@@ -93,6 +93,7 @@ set(DHANKHET_SOURCES
     src/renderer/Mesh.cpp
     src/renderer/Primitives.cpp
     src/renderer/RenderTarget.cpp
+    src/renderer/ShadowMap.cpp
     src/renderer/Renderer.cpp
     src/renderer/Screenshot.cpp
     src/renderer/Shader.cpp
@@ -103,6 +104,7 @@ set(DHANKHET_SOURCES
     src/world/FoliageMeshes.cpp
     src/world/Fields.cpp
     src/world/GroundTextures.cpp
+    src/world/Homestead.cpp
     src/world/RiceField.cpp
     src/world/Terrain.cpp
     src/world/Water.cpp
@@ -113,6 +115,8 @@ set(DHANKHET_SOURCES
     src/world/World.cpp
     src/gameplay/Collision.cpp
     src/gameplay/Footsteps.cpp
+    src/gameplay/AmbienceSounds.cpp
+    src/gameplay/Ambience.cpp
     src/gameplay/OrbitCamera.cpp
     src/gameplay/Player.cpp
     src/ui/Hud.cpp)
@@ -165,6 +169,10 @@ if(DHANKHET_BUILD_TESTS)
     endif()
     target_compile_definitions(movement_test PRIVATE GLM_FORCE_SILENT_WARNINGS)
     add_test(NAME movement COMMAND movement_test)
+
+    add_executable(ambience_test tests/ambience_test.cpp src/gameplay/AmbienceSounds.cpp)
+    target_include_directories(ambience_test PRIVATE src)
+    add_test(NAME ambience COMMAND ambience_test)
 endif()
 
 # ---------------------------------------------------------------------------

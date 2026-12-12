@@ -147,7 +147,7 @@ void RiceField::draw(Renderer &renderer, const Frustum &frustum, const World &wo
     renderer.applyFrameUniforms(m_shader);
     m_shader.set("uTime", world.clock.animTime);
     m_shader.set("uGrowth", world.crop.growth);
-    m_shader.set("uWind", 0.2f + 0.8f * world.weather.rain);
+    m_shader.set("uWind", 0.2f + 0.8f * world.weather.wind());
     m_shader.set("uWindDir", glm::normalize(glm::vec2(0.8f, 0.6f)));
     glDisable(GL_BLEND);
     const glm::vec3 eye = renderer.frame().eye;

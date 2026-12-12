@@ -29,7 +29,15 @@ const FieldLayout &layout() {
     return instance;
 }
 
-FieldLayout::FieldLayout() { buildGrid(); }
+FieldLayout::FieldLayout() {
+    buildGrid();
+    // The farmer's homestead and four neighbours, all east of the village road.
+    m_mounds = {{{76.0f, 4.0f}, {18.0f, 14.0f}},
+                {{82.0f, -38.0f}, {14.0f, 11.0f}},
+                {{112.0f, 18.0f}, {13.0f, 10.0f}},
+                {{84.0f, 66.0f}, {14.0f, 11.0f}},
+                {{114.0f, -30.0f}, {13.0f, 10.0f}}};
+}
 
 void FieldLayout::buildGrid() {
     // Base grid: 6 columns of about 16 m and 7 rows of about 12 m.
@@ -133,9 +141,12 @@ float FieldLayout::ditchZ(float x) const {
 }
 
 float FieldLayout::homesteadDistance(float x, float z) const {
-    glm::vec2 c = homesteadCenter();
-    float dx = (x - c.x) / 18.0f, dz = (z - c.y) / 14.0f;
-    return std::sqrt(dx * dx + dz * dz);
+    float best = 1e9f;
+    for (const Mound &m : m_mounds) {
+        float dx = (x - m.center.x) / m.radii.x, dz = (z - m.center.y) / m.radii.y;
+        best = std::min(best, std::sqrt(dx * dx + dz * dz));
+    }
+    return best;
 }
 
 float FieldLayout::pondDistance(float x, float z) const {

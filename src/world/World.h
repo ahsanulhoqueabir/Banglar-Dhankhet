@@ -16,10 +16,22 @@ struct Clock {
     float speed() const { return SPEED_STEPS[speedIdx]; }
 };
 
+// The weather is a state that the visitor changes; every value below eases
+// smoothly (over roughly 10 seconds) towards what that state asks for.
+enum WeatherState { WEATHER_CLEAR = 0, WEATHER_CLOUDY, WEATHER_RAIN, WEATHER_FOG, WEATHER_COUNT };
 struct Weather {
-    bool  raining = false;
-    float rain    = 0.0f;           // 0..1, eased towards raining
+    int   state = WEATHER_CLEAR;
+    float rain  = 0.0f;             // 0..1 falling rain
+    float cloud = 0.0f;             // 0..1 cloud cover
+    float fog   = 0.0f;             // 0..1 thick mist
+    float wet   = 0.0f;             // 0..1 wet ground: rises fast in rain, dries slowly
+    // Wind strength 0..1: a light breeze, stronger under cloud and in storms.
+    float wind() const { return 0.12f + 0.18f * cloud + 0.7f * rain; }
+    bool  raining() const { return rain > 0.5f; }
+    // Jump straight to a state (used by --weather and tests).
+    void snapTo(int s);
 };
+const char *weatherName(int state);
 
 enum CropStage { CROP_SEEDLING = 0, CROP_GROWING = 1, CROP_HARVEST = 2 };
 struct Crop {
@@ -48,7 +60,9 @@ struct Environment {
     float sunDir[3]  = {0, 1, 0};       // unit vectors towards sun / moon
     float moonDir[3] = {0, 1, 0};
     float lightDir[3] = {0, 1, 0};      // direction of the main light
-    float shadowAlpha = 0.0f;
+    float shadowAlpha = 0.0f;           // blob shadows (used when shadow maps are off)
+    float overcast = 0.0f;              // 0 sunny .. 1 fully overcast (softens shadows)
+    float fogStart = 110.0f, fogEnd = 560.0f;   // distance fog range in metres
 };
 
 // Camera position and basis for this frame (billboards, rain, sky).

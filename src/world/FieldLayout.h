@@ -72,7 +72,11 @@ public:
     float     pondWaterY() const { return -0.30f; }
     float     canalWaterY() const { return -0.45f; }
 
-    // 0 at the homestead centre, 1 at its edge.
+    // Raised earth mounds that the homesteads stand on. The first is the
+    // farmer's homestead (homesteadCenter); the others are his neighbours'.
+    struct Mound { glm::vec2 center; glm::vec2 radii; };
+    const std::vector<Mound> &mounds() const { return m_mounds; }
+    // 0 at the centre of the nearest mound, 1 at its edge.
     float homesteadDistance(float x, float z) const;
     float pondDistance(float x, float z) const;
 
@@ -81,6 +85,7 @@ private:
 
     std::vector<Plot>  m_plots;
     std::vector<Ridge> m_ridges;
+    std::vector<Mound> m_mounds;
     glm::vec4 m_bounds{0.0f};
     // Grid line parameters: x = x0 + slope * z, z = z0 + slope * x.
     std::vector<glm::vec2> m_xLines, m_zLines;

@@ -2,6 +2,7 @@
 
 #include "core/MathUtil.h"
 #include "world/FieldLayout.h"
+#include "world/Homestead.h"
 #include "world/Village.h"
 #include "world/World.h"
 
@@ -76,6 +77,12 @@ void Collision::build() {
     float sx, sz;
     farmerHome(sx, sz);
     addCircle({sx, sz}, 0.3f);
+
+    // The yards of all five homesteads, and the neighbours' houses.
+    for (const HomesteadSolid &h : homesteadSolids()) {
+        if (h.circle) addCircle(h.c, h.r);
+        else          addBox(h.c, h.half, h.angleDeg);
+    }
 
     // Bamboo footbridge rails, so the visitor stays on the deck.
     float bx = L.canalX(L.walkwayZ(L.canalX(0.0f)));

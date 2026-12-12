@@ -8,9 +8,11 @@
 #include "gameplay/OrbitCamera.h"
 #include "gameplay/Player.h"
 #include "platform/Audio.h"
+#include "gameplay/Ambience.h"
 #include "platform/Window.h"
 #include "renderer/RenderTarget.h"
 #include "renderer/Renderer.h"
+#include "renderer/ShadowMap.h"
 #include "ui/Hud.h"
 #include "world/RiceField.h"
 #include "world/Terrain.h"
@@ -46,6 +48,8 @@ private:
     FrameUniforms frameUniforms(const CameraView &view, float aspect) const;
     void renderScene(const CameraView &view, const glm::mat4 &viewProj, bool reflection, int width,
                      int height);
+    void renderShadowMap(const FrameUniforms &fu, int width, int height);
+    void drawSolids(bool shadowPass);
     void renderReflection(const CameraView &view, const FrameUniforms &fu, float aspect, int width,
                           int height);
     void takeScreenshot(const std::string &path, bool quiet);
@@ -59,6 +63,7 @@ private:
     Collision   m_collision;
     Audio       m_audio;
     Footsteps   m_footsteps;
+    Ambience    m_ambience;
     Settings    m_settings;
     Terrain     m_terrain;
     Water       m_water;
@@ -66,6 +71,9 @@ private:
     Vegetation  m_vegetation;
     RenderTarget m_reflection;          // the scene mirrored in the water
     bool        m_reflectionOk = false;
+    ShadowMap   m_shadowMap;            // depth from the sun or moon
+    glm::mat4   m_shadowMatrix{1.0f};
+    bool        m_shadowsOk = false;
 
     bool   m_walking = true;            // first person, or the overview camera
     bool   m_menuOpen = false;

@@ -22,8 +22,10 @@ struct World;
 class Vegetation {
 public:
     bool init();
-    // reflection = true for the mirrored water pass (small plants are skipped).
-    void draw(Renderer &renderer, const Frustum &frustum, const World &world, bool reflection);
+    enum class Pass { Main, Reflection, Shadow };
+    // Reflection: small plants that cannot be seen in the water are skipped.
+    // Shadow: only trees, banana and bamboo cast shadows.
+    void draw(Renderer &renderer, const Frustum &frustum, const World &world, Pass pass);
 
     int instanceCount() const { return m_instances; }
     int instancesDrawn() const { return m_drawn; }

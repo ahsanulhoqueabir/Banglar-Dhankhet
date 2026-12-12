@@ -6,10 +6,10 @@ uses the layers below it.
 | Layer | Folder | What it contains |
 |-------|--------|------------------|
 | App | `src/app/` | `Application` (main loop, input, camera modes, render order), `CommandLine`, `Settings` |
-| Gameplay | `src/gameplay/` | `Camera` interface, `Player` (first-person walking), `Collision` (solid shapes in a grid, deep water, surfaces underfoot), `Footsteps` (synthesised step sounds), `OrbitCamera` (overview) |
-| World | `src/world/` | `World` state and update, `Environment` (24-hour cycle), `FieldLayout` (plots, ridges, canal, road, pond, height queries), `Terrain`, `GroundTextures`, `RiceField`, `Vegetation` and `FoliageMeshes` (plants), `Water`, `Fields` (crossings, steps), `Village`, `Sky`, `Effects`, `Farmer` |
-| Renderer | `src/renderer/` | `Shader` (with `#include`), `Mesh` (static and instanced buffers, instance ranges), `RenderTarget` (off-screen buffer), `Texture`, `Frustum`, `DrawList`, `Primitives`, `Renderer`, `Screenshot` |
-| Platform and core | `src/platform/`, `src/core/` | `Window` (GLFW), `Audio` (miniaudio device and mixer), `MathUtil`, `Noise`, `Paths` |
+| Gameplay | `src/gameplay/` | `Camera` interface, `Player` (first-person walking), `Collision` (solid shapes in a grid, deep water, surfaces underfoot), `Footsteps` (synthesised step sounds), `Ambience` and `AmbienceSounds` (soundscape and its synthesised loops and bird calls), `OrbitCamera` (overview) |
+| World | `src/world/` | `World` state and update, `Environment` (24-hour cycle), `FieldLayout` (plots, ridges, canal, road, pond, height queries), `Terrain`, `GroundTextures`, `RiceField`, `Vegetation` and `FoliageMeshes` (plants), `Water`, `Fields` (crossings, steps), `Village`, `Homestead` (neighbouring homesteads), `Sky`, `Effects`, `Farmer` |
+| Renderer | `src/renderer/` | `Shader` (with `#include`), `Mesh` (static and instanced buffers, instance ranges), `RenderTarget` (off-screen buffer), `ShadowMap` (depth map from the sun or moon), `Texture`, `Frustum`, `DrawList`, `Primitives`, `Renderer`, `Screenshot` |
+| Platform and core | `src/platform/`, `src/core/` | `Window` (GLFW), `Audio` (miniaudio device, voice and loop mixer), `Synth` (noise, filters and loop helpers for sound), `MathUtil`, `Noise`, `Paths` |
 | UI | `src/ui/` | `Hud`: information panel, timeline, controls panel, notifications |
 
 ## Walking and collision
@@ -29,6 +29,8 @@ Footstep sounds are synthesised at start-up (filtered noise, decaying tones
 and droplet chirps) and mixed by `Audio`, a small voice mixer on a miniaudio
 playback device. If there is no sound device the program runs silently.
 
+`Ambience` adds looping layers (wind, rain, canal, pond, crickets, frogs) whose gains follow the weather, the night factor and the distance to the canal and pond, plus random bird calls that are frequent at dawn and rare in rain or fog. `tests/ambience_test.cpp` checks that every synthesised sound is finite, audible, not clipping and that loops join without a click.
+
 `tests/movement_test.cpp` drives the player with scripted input and checks
 speeds, footsteps, collisions, the canal, the footbridge, jumping and the
 edge of the land (`-DDHANKHET_BUILD_TESTS=ON`, then `ctest`).
@@ -37,7 +39,8 @@ edge of the land (`-DDHANKHET_BUILD_TESTS=ON`, then `ctest`).
 
 1. `World::update` advances the clock, weather, crop and farmer, then `computeEnvironment` works out the sky colours, sun and moon directions and light strength for this hour.
 2. `Application::renderFrame` builds the camera matrices from the active camera (the walking `Player` or the overview `OrbitCamera`) and the lighting values.
-3. `Application::renderReflection` draws the scene mirrored in the water plane (y = -0.15 m) at half resolution into an off-screen `RenderTarget`. A clip plane (`gl_ClipDistance`) keeps only what is above the water; rice, grass, hyacinth, shadows and effects are skipped in this pass.
+3. `Application::renderShadowMap` renders trees, houses, the farmer and the other solid objects from the sun (or moon) into a 2048 px depth map that follows the viewer (45 m radius when walking, wider in the overview). `lighting.glsl` samples it with 3x3 PCF and applies it to the diffuse light only; overcast weather softens it. Small plants and rice do not cast shadows.
+3b. `Application::renderReflection` draws the scene mirrored in the water plane (y = -0.15 m) at half resolution into an off-screen `RenderTarget`. A clip plane (`gl_ClipDistance`) keeps only what is above the water; rice, grass, hyacinth, shadows and effects are skipped in this pass.
 4. `Renderer::beginFrame` starts the main view.
 5. Scene code adds geometry to the `DrawList` using a matrix stack (push, translate, rotate, scale, pop). Vertices are transformed to world space as they are added.
 6. `Renderer::flush` uploads the list into one streaming vertex buffer and draws it with the scene shader and the render state for that pass. Passes, in order:
@@ -93,7 +96,7 @@ image files.
 | 2 | Terrain and fields: heightmap, 20+ irregular plots, ridges, paths, canals, textures | Done |
 | 3 | First-person explorer: walking, mouse look, collision, footsteps | Done |
 | 4 | Vegetation and water: instanced rice and grass, trees, wind, reflective water | Done |
-| 5 | Atmosphere and village: sky model, shadow maps, weather, houses, audio | Planned |
+| 5 | Atmosphere and village: shadow maps, weather, more homesteads, ambient audio | Done |
 | 6 | Life and learning: farmers, animals, seasons, information points, guided tour, minimap | Planned |
 | 7 | Polish and release: post-processing, documentation, packaged builds | Planned |
 

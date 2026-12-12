@@ -76,33 +76,63 @@ void formatTime(float hour, char *buf, int size) {
 void computeEnvironment(World &world) {
     Environment &e = world.env;
     const float hour = world.clock.hour;
-    const float rain = world.weather.rain;
+    const Weather &wx = world.weather;
+    const float rain = wx.rain, cloud = wx.cloud, fog = wx.fog;
     float sky[3];
     sampleSky(hour, sky, e.light, e.strength);
     e.night = nightFactor(hour);
 
-    // Overcast: pull the sky towards grey and dim the sun when it rains.
+    // Overcast: pull the sky towards grey and dim the sun under cloud, in
+    // the rain and in fog.
+    e.overcast = clampf(std::max(0.65f * rain + 0.35f * cloud * 0.0f, 0.55f * cloud) + 0.8f * fog, 0.0f, 1.0f);
     float grey = 0.46f * (1.0f - 0.8f * e.night);
     const float overcast[3] = {grey, grey * 1.04f, grey * 1.12f};
-    lerp3(sky, overcast, 0.65f * rain, e.zenith);
-    e.strength *= 1.0f - 0.55f * rain;
+    float amount = std::max(0.65f * rain, 0.5f * cloud);
+    lerp3(sky, overcast, amount, e.zenith);
+    // Fog turns the whole sky into a pale, lit haze.
+    float foggy = 0.78f * (1.0f - 0.75f * e.night);
+    const float fogSky[3] = {foggy * 0.96f, foggy, foggy * 1.03f};
+    float tmp[3] = {e.zenith[0], e.zenith[1], e.zenith[2]};
+    lerp3(tmp, fogSky, 0.85f * fog, e.zenith);
+    e.strength *= 1.0f - 0.55f * rain - 0.30f * cloud * (1.0f - rain) - 0.35f * fog;
 
     // Horizon is lighter and warmer than the zenith (sky gradient + fog).
     const float haze[3] = {0.95f, 0.88f, 0.80f};
     float hazeAmt = 0.35f * (1.0f - e.night) + 0.10f;
-    lerp3(e.zenith, haze, hazeAmt * (1.0f - 0.5f * rain), e.horizon);
+    lerp3(e.zenith, haze, hazeAmt * (1.0f - 0.5f * std::max(rain, 0.6f * cloud)), e.horizon);
+    float tmp2[3] = {e.horizon[0], e.horizon[1], e.horizon[2]};
+    lerp3(tmp2, fogSky, fog, e.horizon);
     for (int i = 0; i < 3; ++i) e.horizon[i] = std::min(e.horizon[i], 1.0f);
 
     celestialDir(hour, 30.0f, e.sunDir);
     celestialDir(wrapHour(hour - 12.0f), 11.0f, e.moonDir);
 
     // Main light: the sun by day, the moon by night (blended at dusk/dawn).
-    float sunUp[3]  = {e.sunDir[0], std::max(e.sunDir[1], 0.15f), e.sunDir[2]};
-    float moonUp[3] = {e.moonDir[0], std::max(e.moonDir[1], 0.15f), e.moonDir[2]};
+    // The light never goes below about 14 degrees, so that low sun still
+    // lights the ground and casts shadows of a sensible length.
+    auto lifted = [](const float d[3], float out[3]) {
+        float hl = std::sqrt(d[0] * d[0] + d[2] * d[2]);
+        out[0] = d[0]; out[1] = std::max(d[1], 0.25f * hl); out[2] = d[2];
+    };
+    float sunUp[3], moonUp[3];
+    lifted(e.sunDir, sunUp);
+    lifted(e.moonDir, moonUp);
     lerp3(sunUp, moonUp, e.night, e.lightDir);
     normalize3(e.lightDir);
 
-    e.shadowAlpha = 0.38f * (1.0f - e.night) * (1.0f - 0.75f * rain);
+    e.shadowAlpha = 0.38f * (1.0f - e.night) * (1.0f - 0.75f * std::max(rain, e.overcast));
+
+    // Distance fog: far in clear weather, close in the rain, a wall in fog.
+    // A light mist also hangs over the fields around dawn.
+    float mist = std::exp(-((hour - 5.9f) * (hour - 5.9f)) / 1.1f);
+    float start = lerpf(110.0f, 30.0f, rain);
+    float end   = lerpf(560.0f, 230.0f, rain);
+    start = lerpf(start, 6.0f, fog);
+    end   = lerpf(end, 95.0f, fog);
+    start = lerpf(start, 25.0f, 0.5f * mist * (1.0f - fog));
+    end   = lerpf(end, 300.0f, 0.5f * mist * (1.0f - fog));
+    e.fogStart = start;
+    e.fogEnd = end;
 }
 
 } // namespace dk

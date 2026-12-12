@@ -33,7 +33,7 @@ void drawSkyDome(DrawList &dl, const World &world, const CameraView &view) {
 
 // Stars: fixed directions on the dome, twinkling, hidden by rain.
 void drawStars(DrawList &dl, const World &world, const CameraView &view) {
-    float starA = world.env.night * (1.0f - world.weather.rain);
+    float starA = world.env.night * (1.0f - clampf(std::max(world.weather.rain, std::max(world.weather.cloud, world.weather.fog)), 0.0f, 1.0f));
     if (starA <= 0.02f) return;
     const float *e = view.eye;
     for (int i = 0; i < 260; ++i) {
@@ -50,7 +50,7 @@ void drawStars(DrawList &dl, const World &world, const CameraView &view) {
 
 void drawSunAndMoon(DrawList &dl, const World &world, const CameraView &view) {
     const float *e = view.eye;
-    const float rain = world.weather.rain;
+    const float rain = std::max(world.weather.rain, std::max(0.5f * world.weather.cloud, 0.9f * world.weather.fog));
     // Sun with a soft halo; warmer near the horizon.
     const float *s = world.env.sunDir;
     if (s[1] > -0.06f) {
@@ -88,15 +88,16 @@ void drawClouds(DrawList &dl, const World &world) {
     static const float baseX[7] = {-100.0f, -32.0f, 40.0f, 96.0f, -64.0f, 8.0f, 72.0f};
     static const float baseY[7] = {62.0f, 72.0f, 58.0f, 66.0f, 52.0f, 56.0f, 50.0f};
     static const float speed[7] = {1.2f, 0.9f, 1.4f, 1.0f, 1.6f, 1.3f, 1.5f};
-    const float rain = world.weather.rain;
+    const float rain = std::max(world.weather.rain, world.weather.cloud);   // cover
+    const float thin = 1.0f - 0.85f * world.weather.fog;                   // fog hides clouds
     float light = 0.35f + 0.65f * (1.0f - world.env.night);
-    float c = light * (1.0f - 0.45f * rain);
+    float c = light * (1.0f - 0.45f * std::max(world.weather.rain, 0.6f * world.weather.cloud));
     float tint[3];
     for (int i = 0; i < 3; ++i) tint[i] = c * lerpf(1.0f, world.env.light[i], 0.25f);
     for (int i = 0; i < 7; ++i) {
-        float size = (i < 4) ? 1.0f : smooth01(rain * 1.5f - (i - 4) * 0.15f);
+        float size = ((i < 4) ? 1.0f : smooth01(rain * 1.5f - (i - 4) * 0.15f)) * thin;
         if (size < 0.02f) continue;
-        float x = baseX[i] + world.clock.animTime * speed[i] * (1.0f + rain);
+        float x = baseX[i] + world.clock.animTime * speed[i] * (1.0f + world.weather.rain);
         x = std::fmod(x + 160.0f, 320.0f); if (x < 0.0f) x += 320.0f; x -= 160.0f;
         float y = baseY[i], z = -110.0f - i * 9.0f;
         float w = size * 4.0f;
@@ -110,7 +111,7 @@ void drawClouds(DrawList &dl, const World &world) {
 
 // A small flock of birds flying over the fields by day.
 void drawBirds(DrawList &dl, const World &world) {
-    if (world.env.night > 0.3f || world.weather.rain > 0.5f) return;
+    if (world.env.night > 0.3f || world.weather.rain > 0.5f || world.weather.fog > 0.5f) return;
     const float t = world.clock.animTime;
     const float PATH = 110.0f;
     float along = std::fmod(t * 3.0f, PATH) - PATH * 0.5f;

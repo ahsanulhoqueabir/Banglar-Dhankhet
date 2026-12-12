@@ -14,8 +14,9 @@ stages and explore the scene freely.
 > four plots with a full landscape of irregular paddy fields, textured terrain,
 > dense instanced rice and shaded water. Phase 3 lets you explore it on foot in
 > first person, and Phase 4 fills the village with plants and makes the water
-> reflect it. Later phases add atmosphere, more houses, life, a guided tour
-> and more. The original
+> reflect it. Phase 5 adds sun shadows, four kinds of weather, five
+> neighbouring homesteads and a synthesised soundscape. Later phases add
+> life, a guided tour and more. The original
 > single-file version is kept in [`legacy/`](legacy/).
 
 ---
@@ -33,6 +34,10 @@ stages and explore the scene freely.
 - Coconut palms, mango and jackfruit trees, banana clumps and bamboo groves around the homestead, pond, canal and road, all swaying in the wind
 - Grass tufts on open ground, reeds along the canal, ditch and pond, and floating water hyacinth with lilac flowers
 - A ring of distant villages and tree lines on the horizon
+- Sun and moon shadows from trees, houses and the farmer (one 2048 px shadow map that follows you)
+- Four neighbouring homesteads on their own mounds, with tin and thatch houses, kitchen sheds with glowing stoves, cowsheds, tube-wells, clotheslines and fences; windows glow at night
+- Clear, cloudy, rainy and foggy weather that fades smoothly, with a dawn mist, a wet ground and wind that follows the weather
+- Sound made entirely in code: wind, rain, the canal, the pond, crickets, frogs and five bird calls, whose loudness follows the weather, the hour and where you stand
 
 **Exploring on foot**
 - First-person walking is the default view: look around with the mouse and walk with `W` `A` `S` `D`, at a realistic 1.4 m/s (3.5 m/s running)
@@ -61,7 +66,7 @@ stages and explore the scene freely.
 | 18:30-05:00 | Sits on his cane stool by the lantern, with his spade against the wall |
 
 **Interactive features**
-- **Monsoon rain (R):** falling rain, a grey sky, thicker fog, darker clouds and stronger wind. Turning it on or off fades smoothly.
+- **Weather (R):** cycles clear, cloudy, rain and fog. Rain brings a grey sky, falling rain, ripples, a wet ground, darker clouds and stronger wind; fog closes the view in. Changes fade smoothly.
 - **Crop stages (G):** seedlings, green growing rice and ripe rice. Haystacks appear at harvest.
 - **Follow camera (C, overview):** the overview camera glides along behind the farmer.
 - **Time control:** pause, six speeds, step time by 30 minutes, six presets, restart the day
@@ -105,13 +110,13 @@ stages and explore the scene freely.
 | `,` / `.` | Step time back / forward 30 minutes |
 | `1`-`6` | Presets: Dawn 06:00, Morning 09:00, Noon 12:00, Afternoon 16:00, Dusk 18:30, Night 22:00 (each one also pauses time) |
 | `N` | New day, starting at 05:00 |
-| `R` | Monsoon rain on/off |
+| `R` | Next weather: clear, cloudy, rain, fog |
 | `G` | Next crop stage |
 | `F` | Freeze / resume all motion (the clock keeps running) |
 | `F12` | Save a screenshot |
 | `H` | Show / hide the controls panel |
 | `F11` | Fullscreen |
-| `Esc` | Pause menu: settings (including water reflections), resume, quit |
+| `Esc` | Pause menu: settings (reflections, shadows, volumes), resume, quit |
 
 At 1x speed a full day takes 2.5 minutes. Several keys moved in Phase 3 so
 that walking could use `W` `A` `S` `D`, `Space`, `Shift` and `Ctrl`; the
@@ -146,6 +151,7 @@ These are handy for capturing figures for a report:
 ```
 dhankhet --time 18.5                       start at 06:30 PM
 dhankhet --rain --crop 2                   start in the rain with ripe rice
+dhankhet --weather fog --time 6            start in the morning fog (clear, cloudy, rain, fog)
 dhankhet --paused --no-help                start paused with the controls panel hidden
 dhankhet --size 1920x1080                  open a larger window
 dhankhet --time 22 --screenshot night.png  render one frame to a file and quit

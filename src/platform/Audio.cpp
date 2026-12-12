@@ -35,6 +35,16 @@ struct Voice {
     float  gainL = 0.0f, gainR = 0.0f;
 };
 constexpr size_t MAX_VOICES = 32;
+constexpr int MAX_LOOPS = 16;
+
+// A looping sound with settings written by the main thread (atomics) and
+// gains that glide towards them on the audio thread.
+struct Loop {
+    int    sound = -1;
+    double pos = 0.0;
+    std::atomic<float> volume{0.0f}, pitch{1.0f}, pan{0.0f};
+    float  curL = 0.0f, curR = 0.0f;
+};
 } // namespace
 
 struct Audio::Impl {
@@ -45,6 +55,8 @@ struct Audio::Impl {
     std::vector<Voice> pending;               // new voices from the main thread
     std::vector<Voice> active;                // owned by the audio thread
     std::atomic<float> master{0.8f};
+    Loop loops[MAX_LOOPS];
+    std::atomic<int> loopCount{0};
 
     static void callback(ma_device *dev, void *out, const void *, ma_uint32 frames) {
         static_cast<Impl *>(dev->pUserData)->mix(static_cast<float *>(out), frames);
@@ -59,6 +71,34 @@ struct Audio::Impl {
             pending.clear();
         }
         const float m = master.load(std::memory_order_relaxed);
+        const int nl = loopCount.load(std::memory_order_acquire);
+        const float glide = 1.0f - std::exp(-1.0f / (0.35f * static_cast<float>(SAMPLE_RATE)));
+        for (int li = 0; li < nl; ++li) {
+            Loop &lp = loops[li];
+            const std::vector<float> &buf = sounds[lp.sound];
+            const double size = static_cast<double>(buf.size());
+            const float vol = lp.volume.load(std::memory_order_relaxed);
+            const float pan = std::max(-1.0f, std::min(1.0f, lp.pan.load(std::memory_order_relaxed)));
+            const double rate = lp.pitch.load(std::memory_order_relaxed);
+            const float a = (pan + 1.0f) * 0.25f * 3.14159265f;
+            const float tL = vol * std::cos(a), tR = vol * std::sin(a);
+            if (tL < 1e-4f && tR < 1e-4f && lp.curL < 1e-4f && lp.curR < 1e-4f) {
+                lp.pos = std::fmod(lp.pos + rate * frames, size);          // keep time moving, silently
+                continue;
+            }
+            for (ma_uint32 i = 0; i < frames; ++i) {
+                lp.curL += (tL - lp.curL) * glide;
+                lp.curR += (tR - lp.curR) * glide;
+                size_t k = static_cast<size_t>(lp.pos);
+                size_t k1 = (k + 1 < buf.size()) ? k + 1 : 0;
+                float f = static_cast<float>(lp.pos - static_cast<double>(k));
+                float smp = buf[k] + (buf[k1] - buf[k]) * f;
+                out[i * 2]     += smp * lp.curL * m;
+                out[i * 2 + 1] += smp * lp.curR * m;
+                lp.pos += rate;
+                if (lp.pos >= size) lp.pos -= size;
+            }
+        }
         for (Voice &v : active) {
             const std::vector<float> &buf = sounds[v.sound];
             const double len = static_cast<double>(buf.size()) - 1.0;
@@ -130,6 +170,26 @@ void Audio::play(int sound, float volume, float pitch, float pan) {
     v.gainR = volume * std::sin(a);
     std::lock_guard<std::mutex> g(m->lock);
     if (m->pending.size() < MAX_VOICES) m->pending.push_back(v);
+}
+
+int Audio::addLoop(int sound) {
+    int n = m->loopCount.load();
+    if (n >= MAX_LOOPS || sound < 0 || sound >= static_cast<int>(m->sounds.size())) return -1;
+    m->loops[n].sound = sound;
+    // Spread the loops over their buffers so that two loops never start in step.
+    m->loops[n].pos = std::fmod(n * 7919.0, static_cast<double>(m->sounds[sound].size()));
+    m->loopCount.store(n + 1, std::memory_order_release);
+    return n;
+}
+
+void Audio::setLoop(int loop, float volume, float pitch, float pan) {
+    if (!m->ok || loop < 0 || loop >= m->loopCount.load()) return;
+    if (volume > 0.0f && ma_device_get_state(&m->device) != ma_device_state_started)
+        ma_device_start(&m->device);
+    Loop &l = m->loops[loop];
+    l.volume.store(std::max(0.0f, volume), std::memory_order_relaxed);
+    l.pitch.store(std::max(0.1f, pitch), std::memory_order_relaxed);
+    l.pan.store(pan, std::memory_order_relaxed);
 }
 
 void Audio::setMasterVolume(float v) { m->master.store(std::max(0.0f, std::min(1.0f, v))); }

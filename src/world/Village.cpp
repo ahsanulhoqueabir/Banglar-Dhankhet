@@ -3,6 +3,7 @@
 #include "core/MathUtil.h"
 #include "renderer/Primitives.h"
 #include "world/FieldLayout.h"
+#include "world/Homestead.h"
 
 namespace dk {
 namespace {
@@ -66,6 +67,34 @@ void buildTreeLists() {
                                {h.x + 13.0f, h.y + 16.0f}, {L.roadX(-70.0f) + 9.0f, -70.0f},
                                {L.roadX(80.0f) + 8.0f, 80.0f}, {L.canalX(-95.0f) - 9.0f, -95.0f}};
     for (int i = 0; i < 6; ++i) place(g_bamboo, grove[i][0], grove[i][1], 0.85f + 0.3f * hash01(i + 380));
+
+    // The neighbours' homesteads: a ring of trees open at the front (west),
+    // banana clumps close in, palms, and a bamboo grove behind.
+    const auto &mounds = L.mounds();
+    for (size_t m = 1; m < mounds.size(); ++m) {
+        const glm::vec2 c = mounds[m].center, r = mounds[m].radii;
+        const int seed = 1000 + static_cast<int>(m) * 100;
+        const float PI_F = 3.14159265f;
+        for (int i = 0; i < 11; ++i) {
+            float a = -PI_F + 0.8f + i * (2.0f * PI_F - 1.6f) / 10.0f + (hash01(seed + i) - 0.5f) * 0.18f;
+            float rr = 0.84f + 0.12f * hash01(seed + 20 + i);
+            place(g_leafy, c.x + std::cos(a) * r.x * rr, c.y + std::sin(a) * r.y * rr,
+                  1.2f + 0.55f * hash01(seed + 40 + i));
+        }
+        for (int i = 0; i < 6; ++i) {
+            float a = -1.9f + i * 0.75f + (hash01(seed + 60 + i) - 0.5f) * 0.2f;
+            float rr = 0.62f + 0.1f * hash01(seed + 70 + i);
+            place(g_banana, c.x + std::cos(a) * r.x * rr, c.y + std::sin(a) * r.y * rr,
+                  0.85f + 0.3f * hash01(seed + 80 + i));
+        }
+        for (int i = 0; i < 4; ++i) {
+            float a = -1.2f + i * 0.9f;
+            place(g_palms, c.x + std::cos(a) * r.x * 0.9f, c.y + std::sin(a) * r.y * 0.9f,
+                  7.5f + 3.0f * hash01(seed + 90 + i));
+        }
+        place(g_bamboo, c.x + r.x * 0.95f, c.y + 2.0f * (hash01(seed) - 0.5f) * r.y * 0.4f,
+              0.85f + 0.3f * hash01(seed + 99));
+    }
 }
 
 

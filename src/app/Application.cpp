@@ -8,6 +8,7 @@
 #include "world/Farmer.h"
 #include "world/FieldLayout.h"
 #include "world/Fields.h"
+#include "world/Homestead.h"
 #include "world/Sky.h"
 #include "world/Village.h"
 
@@ -75,7 +76,8 @@ int Application::run(const Options &options) {
     }
 
     m_collision.build();
-    if (m_interactive && !options.noAudio && m_audio.init()) m_footsteps.init(m_audio);
+    m_shadowMap.init(2048);
+    if (m_interactive && !options.noAudio && m_audio.init()) { m_footsteps.init(m_audio); m_ambience.init(m_audio); }
 
     m_camera.reset();
     m_world.update(0.0f, true);          // place the farmer before the player
@@ -115,7 +117,7 @@ int Application::run(const Options &options) {
 
 void Application::applyOptions(const Options &o) {
     if (o.hasTime) m_world.clock.hour = wrapHour(o.time);
-    if (o.rain) { m_world.weather.raining = true; m_world.weather.rain = 1.0f; }
+    if (o.weather >= 0) m_world.weather.snapTo(o.weather);
     if (o.crop >= 0) {
         m_world.crop.stage = o.crop;
         m_world.crop.growth = static_cast<float>(o.crop);
@@ -134,6 +136,7 @@ void Application::applySettings() {
     m_player.settings.headBob = m_settings.headBob;
     m_audio.setMasterVolume(m_settings.masterVolume);
     m_footsteps.volume = m_settings.footstepVolume;
+    m_ambience.volume = m_settings.ambienceVolume;
 }
 
 const Camera &Application::activeCamera() const {
@@ -200,6 +203,15 @@ void Application::update(float dt) {
         m_player.update(readPlayerInput(dt), dt, m_world, m_collision);
         for (const FootstepEvent &e : m_player.takeFootsteps())
             m_footsteps.step(e.surface, e.strength, e.side);
+    }
+    {
+        // Listen from the walker's feet, or from the spot the overview camera looks at.
+        CameraView cv = activeCamera().view();
+        glm::vec2 r(cv.right[0], cv.right[2]);
+        if (glm::length(r) > 1e-4f) r = glm::normalize(r);
+        glm::vec3 pos = m_walking ? m_player.feet()
+                                  : glm::vec3(m_camera.target().x, 0.0f, m_camera.target().y);
+        m_ambience.update(dt, m_world, pos, r);
     }
 }
 
@@ -290,8 +302,8 @@ FrameUniforms Application::frameUniforms(const CameraView &view, float aspect) c
 
     // Distance fog in the horizon colour (thicker in the rain).
     f.fogColor = glm::vec3(e.horizon[0], e.horizon[1], e.horizon[2]);
-    f.fogStart = lerpf(110.0f, 30.0f, m_world.weather.rain);
-    f.fogEnd   = lerpf(560.0f, 230.0f, m_world.weather.rain);
+    f.fogStart = e.fogStart;
+    f.fogEnd   = e.fogEnd;
     return f;
 }
 
@@ -317,18 +329,14 @@ void Application::renderScene(const CameraView &view, const glm::mat4 &viewProj,
     // Ground, ridges and the rice crop (the rice hides its own reflection).
     Frustum frustum;
     frustum.update(viewProj);
-    m_terrain.draw(m_renderer, frustum, w.weather.rain);
+    m_terrain.draw(m_renderer, frustum, w.weather.wet);
     if (!reflection) m_rice.draw(m_renderer, frustum, w);
 
     // Buildings, the farmer and other modelled objects, then the plants.
-    drawHorizon(dl);
-    drawCrossings(dl);
-    drawPondSteps(dl);
-    drawHouse(dl, w);
-    drawHaystacks(dl, w);
-    drawFarmer(dl, w);
+    drawSolids(false);
     m_renderer.flush(PassState{});
-    m_vegetation.draw(m_renderer, frustum, w, reflection);
+    m_vegetation.draw(m_renderer, frustum, w,
+                      reflection ? Vegetation::Pass::Reflection : Vegetation::Pass::Main);
 
     PassState unlit;
     unlit.lit = false; unlit.fog = false;
@@ -344,8 +352,10 @@ void Application::renderScene(const CameraView &view, const glm::mat4 &viewProj,
     PassState shadows;
     shadows.lit = false; shadows.fog = false; shadows.depthWrite = false;
     shadows.polygonOffset = true;
-    drawShadows(dl, w);
-    m_renderer.flush(shadows);
+    if (!m_shadowsOk) {                       // blob shadows when there is no shadow map
+        drawShadows(dl, w);
+        m_renderer.flush(shadows);
+    }
 
     // Water surfaces (blended over the ground), reflecting the mirrored pass.
     m_water.draw(m_renderer, w, m_reflectionOk ? m_reflection.colorTexture() : 0, width, height);
@@ -368,6 +378,62 @@ void Application::renderScene(const CameraView &view, const glm::mat4 &viewProj,
     rain.depthWrite = false;
     drawRain(dl, w, view);
     m_renderer.flush(rain);
+}
+
+// Everything modelled with boxes and triangles that stands in the village.
+void Application::drawSolids(bool shadowPass) {
+    DrawList &dl = m_renderer.list();
+    const World &w = m_world;
+    if (!shadowPass) drawHorizon(dl);
+    drawCrossings(dl);
+    drawPondSteps(dl);
+    drawHouse(dl, w);
+    drawHomesteads(dl, w);
+    drawHaystacks(dl, w);
+    drawFarmer(dl, w);
+}
+
+// Render depth from the sun or moon around the area the visitor is looking at.
+void Application::renderShadowMap(const FrameUniforms &fu, int width, int height) {
+    m_shadowsOk = false;
+    if (!m_settings.shadows || !m_shadowMap.valid()) return;
+
+    glm::vec3 focus;
+    float radius;
+    if (m_walking) {
+        focus = m_player.feet() + glm::vec3(0.0f, 1.0f, 0.0f);
+        radius = 45.0f;
+    } else {
+        glm::vec2 t = m_camera.target();
+        focus = glm::vec3(t.x, 1.0f, t.y);
+        radius = clampf(0.9f * m_camera.distance() + 15.0f, 30.0f, 120.0f);
+    }
+    glm::mat4 lightVP = m_shadowMap.fit(focus, fu.lightDir, radius);
+
+    // The shadow map must not be bound for sampling while it is drawn into.
+    glActiveTexture(GL_TEXTURE0 + SHADOW_UNIT);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0);
+
+    FrameUniforms sf = fu;
+    sf.viewProj = lightVP;
+    sf.clipPlane = glm::vec4(0.0f);
+    sf.shadowOn = false;
+    m_shadowMap.begin();
+    m_renderer.beginFrame(m_shadowMap.size(), m_shadowMap.size(), glm::vec3(0.0f), sf);
+    glViewport(0, 0, m_shadowMap.size(), m_shadowMap.size());
+    drawSolids(true);
+    m_renderer.flush(PassState{});
+    Frustum lf;
+    lf.update(lightVP);
+    m_vegetation.draw(m_renderer, lf, m_world, Vegetation::Pass::Shadow);
+    m_shadowMap.end(width, height);
+
+    glActiveTexture(GL_TEXTURE0 + SHADOW_UNIT);
+    glBindTexture(GL_TEXTURE_2D, m_shadowMap.texture());
+    glActiveTexture(GL_TEXTURE0);
+    m_shadowMatrix = lightVP;
+    m_shadowsOk = true;
 }
 
 // Render the scene mirrored in the water plane, at half resolution, into
@@ -412,6 +478,13 @@ void Application::renderFrame() {
     const Environment &e = m_world.env;
 
     FrameUniforms fu = frameUniforms(view, aspect);
+    renderShadowMap(fu, fbw, fbh);
+    if (m_shadowsOk) {
+        fu.shadowOn = true;
+        fu.shadowMatrix = m_shadowMatrix;
+        fu.shadowTexel = 1.0f / static_cast<float>(m_shadowMap.size());
+        fu.shadowStrength = 1.0f - 0.8f * m_world.env.overcast;
+    }
     renderReflection(view, fu, aspect, fbw, fbh);
     m_renderer.beginFrame(fbw, fbh, glm::vec3(e.zenith[0], e.zenith[1], e.zenith[2]), fu);
     renderScene(view, fu.viewProj, false, fbw, fbh);
@@ -466,8 +539,9 @@ void Application::onChar(unsigned int c) {
             m_hud.toast(clock.animate ? "Motion resumed" : "Motion frozen");
             break;
         case 'r': case 'R':
-            m_world.weather.raining = !m_world.weather.raining;
-            m_hud.toast(m_world.weather.raining ? "Monsoon rain begins" : "The rain clears");
+            m_world.weather.state = (m_world.weather.state + 1) % WEATHER_COUNT;
+            std::snprintf(msg, sizeof(msg), "Weather: %s", weatherName(m_world.weather.state));
+            m_hud.toast(msg);
             break;
         case 'g': case 'G':
             m_world.crop.stage = (m_world.crop.stage + 1) % 3;
