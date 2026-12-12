@@ -7,7 +7,7 @@ uses the layers below it.
 |-------|--------|------------------|
 | App | `src/app/` | `Application` (main loop, input, camera modes, render order), `CommandLine`, `Settings` |
 | Gameplay | `src/gameplay/` | `Camera` interface, `Player` (first-person walking), `Collision` (solid shapes in a grid, deep water, surfaces underfoot), `Footsteps` (synthesised step sounds), `Ambience` and `AmbienceSounds` (soundscape and its synthesised loops and bird calls), `OrbitCamera` (overview) |
-| World | `src/world/` | `World` state and update, `Environment` (24-hour cycle), `FieldLayout` (plots, ridges, canal, road, pond, height queries), `Terrain`, `GroundTextures`, `RiceField`, `Vegetation` and `FoliageMeshes` (plants), `Water`, `Fields` (crossings, steps), `Village`, `Homestead` (neighbouring homesteads), `InfoPoints` (information cards and tour stops), `Sky`, `Effects`, `Farmer` |
+| World | `src/world/` | `World` state and update, `Environment` (24-hour cycle), `FieldLayout` (plots, ridges, canal, road, pond, height queries), `Terrain`, `GroundTextures`, `RiceField`, `Vegetation` and `FoliageMeshes` (plants), `Water`, `Fields` (crossings, steps), `Village`, `Homestead` (neighbouring homesteads), `InfoPoints` (information cards and tour stops), `Animals` (ducks, cows, egrets), `Sky`, `Effects`, `Farmer` |
 | Renderer | `src/renderer/` | `Shader` (with `#include`), `Mesh` (static and instanced buffers, instance ranges), `RenderTarget` (off-screen buffer), `ShadowMap` (depth map from the sun or moon), `Texture`, `Frustum`, `DrawList`, `Primitives`, `Renderer`, `Screenshot` |
 | Platform and core | `src/platform/`, `src/core/` | `Window` (GLFW), `Audio` (miniaudio device, voice and loop mixer), `Synth` (noise, filters and loop helpers for sound), `MathUtil`, `Noise`, `Paths` |
 | UI | `src/ui/` | `Hud`: information panel, timeline, controls panel, notifications |
@@ -97,7 +97,7 @@ image files.
 | 3 | First-person explorer: walking, mouse look, collision, footsteps | Done |
 | 4 | Vegetation and water: instanced rice and grass, trees, wind, reflective water | Done |
 | 5 | Atmosphere and village: shadow maps, weather, more homesteads, ambient audio | Done |
-| 6 | Life and learning: farmers, animals, seasons, information points, guided tour, minimap | In progress: information points, minimap and tour stops done; animals, more people and seasons to come |
+| 6 | Life and learning: farmers, animals, seasons, information points, guided tour, minimap | In progress: information points, minimap and tour stops done; animals done; more people, seasons and a continuous guided walk to come |
 | 7 | Polish and release: post-processing, documentation, packaged builds | Planned |
 
 The `DrawList` keeps the original scene code readable during the move to
