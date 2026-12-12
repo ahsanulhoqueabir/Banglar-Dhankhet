@@ -1,0 +1,60 @@
+#include "app/CommandLine.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+namespace dk {
+
+void printUsage() {
+    std::printf(
+        "Usage: dhankhet [options]\n"
+        "  --time H          start at hour H (0-24), e.g. --time 18.5\n"
+        "  --rain            start with monsoon rain\n"
+        "  --crop N          crop stage: 0 seedlings, 1 growing, 2 ripe\n"
+        "  --paused          start with time paused\n"
+        "  --no-help         start with the controls panel hidden\n"
+        "  --size WxH        window size, e.g. --size 1920x1080\n"
+        "  --screenshot F    render one frame to F (.png or .bmp) and exit\n"
+        "  --help            show this list\n");
+}
+
+bool parseCommandLine(int argc, char **argv, Options &o) {
+    for (int i = 1; i < argc; ++i) {
+        const char *a = argv[i];
+        bool hasNext = (i + 1 < argc);
+        if (!std::strcmp(a, "--time") && hasNext) {
+            o.hasTime = true;
+            o.time = static_cast<float>(std::atof(argv[++i]));
+        } else if (!std::strcmp(a, "--rain")) {
+            o.rain = true;
+        } else if (!std::strcmp(a, "--crop") && hasNext) {
+            o.crop = std::max(0, std::min(2, std::atoi(argv[++i])));
+        } else if (!std::strcmp(a, "--paused")) {
+            o.paused = true;
+        } else if (!std::strcmp(a, "--no-help")) {
+            o.noHelp = true;
+        } else if (!std::strcmp(a, "--size") && hasNext) {
+            int w = 0, h = 0;
+            if (std::sscanf(argv[++i], "%dx%d", &w, &h) == 2 && w >= 320 && h >= 240) {
+                o.width = w; o.height = h;
+            } else {
+                std::printf("Bad --size value, expected WxH such as 1280x720\n");
+                return false;
+            }
+        } else if (!std::strcmp(a, "--screenshot") && hasNext) {
+            o.screenshot = argv[++i];
+        } else if (!std::strcmp(a, "--help") || !std::strcmp(a, "-h")) {
+            printUsage();
+            return false;
+        } else {
+            std::printf("Unknown option: %s\n", a);
+            printUsage();
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace dk
