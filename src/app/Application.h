@@ -89,6 +89,8 @@ private:
     std::vector<InfoPoint> m_info;      // information points / tour stops
     int    m_infoStage = -1;            // crop stage the texts were made for
     int    m_tourStop = -1;
+    bool   m_tourAuto = false;          // automatic tour (U)
+    float  m_tourTimer = 0.0f;
     void   nextTourStop();
     void   buildMap();
     std::string m_pendingShot;

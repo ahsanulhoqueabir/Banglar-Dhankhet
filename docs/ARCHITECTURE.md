@@ -97,7 +97,7 @@ image files.
 | 3 | First-person explorer: walking, mouse look, collision, footsteps | Done |
 | 4 | Vegetation and water: instanced rice and grass, trees, wind, reflective water | Done |
 | 5 | Atmosphere and village: shadow maps, weather, more homesteads, ambient audio | Done |
-| 6 | Life and learning: farmers, animals, seasons, information points, guided tour, minimap | In progress: information points, minimap and tour stops done; animals done; more people, seasons and a continuous guided walk to come |
+| 6 | Life and learning: farmers, animals, seasons, information points, guided tour, minimap | In progress: information points, minimap and tour stops done; animals and an automatic tour done; more people and seasons to come |
 | 7 | Polish and release: post-processing, documentation, packaged builds | Planned |
 
 The `DrawList` keeps the original scene code readable during the move to
