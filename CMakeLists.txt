@@ -187,3 +187,22 @@ if(DHANKHET_BUILD_LEGACY)
     target_link_libraries(dhankhet_legacy PRIVATE GLUT::GLUT OpenGL::GL OpenGL::GLU)
     set_target_properties(dhankhet_legacy PROPERTIES CXX_STANDARD 11)
 endif()
+
+# ---------------------------------------------------------------------------
+# Packaging: `cmake --build build --target package` makes a ZIP (or tar.gz on
+# Linux) with the program, shaders, assets and docs side by side, so it can be
+# unpacked anywhere and run.
+# ---------------------------------------------------------------------------
+install(TARGETS dhankhet RUNTIME DESTINATION .)
+install(DIRECTORY shaders assets DESTINATION .)
+install(FILES README.md DESTINATION .)
+install(DIRECTORY docs DESTINATION .)
+set(CPACK_PACKAGE_NAME "BanglarDhankhet")
+set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
+set(CPACK_PACKAGE_FILE_NAME "BanglarDhankhet-${PROJECT_VERSION}-${CMAKE_SYSTEM_NAME}")
+if(WIN32)
+    set(CPACK_GENERATOR ZIP)
+else()
+    set(CPACK_GENERATOR TGZ)
+endif()
+include(CPack)
