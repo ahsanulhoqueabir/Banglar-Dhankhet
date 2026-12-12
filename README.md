@@ -38,6 +38,7 @@ stages and explore the scene freely.
 - Four neighbouring homesteads on their own mounds, with tin and thatch houses, kitchen sheds with glowing stoves, cowsheds, tube-wells, clotheslines and fences; windows glow at night
 - Clear, cloudy, rainy and foggy weather that fades smoothly, with a dawn mist, a wet ground and wind that follows the weather
 - Ducks on the pond, cows grazing beside the homesteads and egrets standing in the paddies (animals are decoration: you can walk through them)
+- A village woman with a basket who walks the road, and three seasons (`Y`): monsoon transplanting, autumn growth and winter harvest
 - Five information points (homestead, pond, canal, paddy fields, road) that show a short English card when you walk close, a minimap (`M`) and a tour (`T` jumps to the next stop, `U` runs it automatically)
 - Sound made entirely in code: wind, rain, the canal, the pond, crickets, frogs and five bird calls, whose loudness follows the weather, the hour and where you stand
 
@@ -114,6 +115,7 @@ stages and explore the scene freely.
 | `N` | New day, starting at 05:00 |
 | `R` | Next weather: clear, cloudy, rain, fog |
 | `G` | Next crop stage |
+| `Y` | Next season: sets the crop stage and the usual weather together |
 | `M` | Minimap on/off |
 | `T` | Jump to the next tour stop |
 | `U` | Guided tour: visits every stop for 16 s each; press a movement key to stop |

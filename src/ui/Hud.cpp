@@ -158,7 +158,8 @@ MenuAction Hud::render(const World &world, const HudStatus &status, Settings *me
             {"P", "Pause / resume time"},         {"[  ]", "Slower / faster"},
             {",  .", "Time -/+ 30 minutes"},      {"1 - 6", "Dawn/Morn/Noon/Aft/Dusk/Night"},
             {"N", "New day (05:00)"},             {"R", "Next weather"},
-            {"G", "Next crop stage"},             {"F", "Freeze / resume motion"},
+            {"G", "Next crop stage"},             {"Y", "Next season"},
+            {"F", "Freeze / resume motion"},
             {"F12", "Save screenshot (.png)"},    {"F11", "Fullscreen"},
             {"H", "Hide this panel"},             {"Esc", "Menu and settings"},
         };
@@ -170,7 +171,8 @@ MenuAction Hud::render(const World &world, const HudStatus &status, Settings *me
             {"P", "Pause / resume time"},         {"[  ]", "Slower / faster"},
             {",  .", "Time -/+ 30 minutes"},      {"1 - 6", "Dawn/Morn/Noon/Aft/Dusk/Night"},
             {"N", "New day (05:00)"},             {"R", "Next weather"},
-            {"G", "Next crop stage"},             {"F", "Freeze / resume motion"},
+            {"G", "Next crop stage"},             {"Y", "Next season"},
+            {"F", "Freeze / resume motion"},
             {"F12", "Save screenshot (.png)"},    {"F11", "Fullscreen"},
             {"H", "Hide this panel"},             {"Esc", "Menu and settings"},
         };
