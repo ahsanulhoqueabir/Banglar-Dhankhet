@@ -1,4 +1,5 @@
 #include "app/Application.h"
+#include "world/Animals.h"
 
 #include "core/MathUtil.h"
 #include "renderer/Frustum.h"
@@ -391,6 +392,7 @@ void Application::drawSolids(bool shadowPass) {
     drawHomesteads(dl, w);
     drawHaystacks(dl, w);
     drawFarmer(dl, w);
+    drawAnimals(dl, w);
 }
 
 // Render depth from the sun or moon around the area the visitor is looking at.
