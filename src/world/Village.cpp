@@ -7,7 +7,7 @@
 namespace dk {
 namespace {
 
-std::vector<TreeSpot> g_leafy, g_palms;
+std::vector<TreeSpot> g_leafy, g_palms, g_banana, g_bamboo;
 
 void place(std::vector<TreeSpot> &list, float x, float z, float s) {
     list.push_back({x, layout().groundHeight(x, z), z, s});
@@ -48,48 +48,26 @@ void buildTreeLists() {
         if (i % 2) place(g_leafy, x, z, 1.4f + 0.5f * hash01(i + 320));
         else       place(g_palms, x, z, 8.0f + 3.0f * hash01(i + 330));
     }
+
+    // Banana clumps inside the homestead's tree ring, away from the open
+    // west side, and a few by the pond.
+    for (int i = 0; i < 10; ++i) {
+        float a = 0.9f + i * 0.42f + (hash01(i + 340) - 0.5f) * 0.25f;
+        float r = 0.66f + 0.1f * hash01(i + 350);
+        float x = h.x + std::cos(a) * 18.0f * r, z = h.y + std::sin(a) * 14.0f * r;
+        place(g_banana, x, z, 0.85f + 0.3f * hash01(i + 360));
+    }
+    for (int i = 0; i < 4; ++i) {
+        float a = 3.6f + i * 0.5f;
+        place(g_banana, p.x + std::cos(a) * 13.5f, p.y + std::sin(a) * 10.0f, 0.8f + 0.3f * hash01(i + 370));
+    }
+    // Bamboo groves behind the homestead and along the road and canal.
+    const float grove[6][2] = {{h.x + 14.0f, h.y - 14.0f}, {h.x + 20.0f, h.y + 3.0f},
+                               {h.x + 13.0f, h.y + 16.0f}, {L.roadX(-70.0f) + 9.0f, -70.0f},
+                               {L.roadX(80.0f) + 8.0f, 80.0f}, {L.canalX(-95.0f) - 9.0f, -95.0f}};
+    for (int i = 0; i < 6; ++i) place(g_bamboo, grove[i][0], grove[i][1], 0.85f + 0.3f * hash01(i + 380));
 }
 
-void drawLeafyTree(DrawList &dl, float x, float y, float z, float s, float r, float g, float b) {
-    beginPlace(dl, x, y, z, 0.0f, s);
-    drawBox(dl, 0.0f, 0.9f, 0.0f, 0.35f, 1.8f, 0.35f, 0.45f, 0.30f, 0.15f);
-    drawPyramid(dl, 0.0f, 1.6f, 0.0f, 2.4f, 2.2f, 2.4f, r, g, b);
-    drawPyramid(dl, 0.0f, 2.9f, 0.0f, 1.7f, 1.7f, 1.7f, r * 1.1f, g * 1.05f, b);
-    endPlace(dl);
-}
-
-// Palm tree: stacked trunk boxes and triangle fronds.
-void drawPalm(DrawList &dl, const World &world, float x, float y, float z, float height,
-              float lean, int seed) {
-    const int SEGS = 6;
-    float segH = height / SEGS;
-    beginPlace(dl, x, y, z, hash01(seed) * 360.0f, 1.0f);
-    for (int i = 0; i < SEGS; ++i) {
-        float t = (i + 0.5f) / SEGS;
-        float ox = lean * t * t;
-        float shade = (i % 2) ? 0.92f : 1.0f;
-        drawBox(dl, ox, segH * (i + 0.5f), 0.0f, 0.30f - i * 0.02f, segH * 1.02f,
-                0.30f - i * 0.02f, 0.52f * shade, 0.40f * shade, 0.26f * shade);
-    }
-    const float rain = world.weather.rain;
-    float wind = std::sin(world.clock.animTime * (1.1f + rain) + seed) * (3.0f + 6.0f * rain);
-    dl.translate(lean, height, 0.0f);
-    dl.rotate(wind, 0.0f, 0.0f, 1.0f);
-    const int FRONDS = 9;
-    for (int f = 0; f < FRONDS; ++f) {
-        float a = (f + 0.3f * hash01(seed + f)) * 2.0f * PI / FRONDS;
-        float dx = std::cos(a), dz = std::sin(a);
-        float sx = -dz * 0.34f, sz = dx * 0.34f;          // side vector
-        float mx = dx * 1.5f, my = 0.40f, mz = dz * 1.5f; // middle of frond
-        float tx = dx * 2.9f, ty = -0.8f, tz = dz * 2.9f; // tip (drooping)
-        float g = 0.42f + 0.14f * hash01(seed * 7 + f);
-        dl.color(0.15f, g, 0.13f);
-        dl.tri(0.0f, 0.0f, 0.0f, mx - sx, my, mz - sz, mx + sx, my, mz + sz);
-        dl.tri(mx + sx, my, mz + sz, mx - sx, my, mz - sz, tx, ty, tz);
-    }
-    drawBox(dl, 0.0f, -0.1f, 0.0f, 0.4f, 0.3f, 0.4f, 0.35f, 0.28f, 0.15f);  // crown
-    endPlace(dl);
-}
 
 // A small distant house with a tin or thatch roof.
 void drawSmallHouse(DrawList &dl, float x, float y, float z, float rot, float s, bool tin) {
@@ -104,6 +82,8 @@ void drawSmallHouse(DrawList &dl, float x, float y, float z, float rot, float s,
 
 const std::vector<TreeSpot> &leafyTrees() { buildTreeLists(); return g_leafy; }
 const std::vector<TreeSpot> &palmTrees() { buildTreeLists(); return g_palms; }
+const std::vector<TreeSpot> &bananaClumps() { buildTreeLists(); return g_banana; }
+const std::vector<TreeSpot> &bambooGroves() { buildTreeLists(); return g_bamboo; }
 
 void houseToWorld(float lx, float lz, float &wx, float &wz) {
     float a = HOUSE_ROT * DEG2RAD;
@@ -112,19 +92,6 @@ void houseToWorld(float lx, float lz, float &wx, float &wz) {
 }
 
 void farmerHome(float &x, float &z) { houseToWorld(-1.4f, 2.96f, x, z); }
-
-void drawTrees(DrawList &dl, const World &world) {
-    const auto &leafy = leafyTrees();
-    for (size_t i = 0; i < leafy.size(); ++i) {
-        const TreeSpot &t = leafy[i];
-        float v = hash01(static_cast<int>(i) + 900) * 0.08f;
-        drawLeafyTree(dl, t.x, t.y, t.z, t.s, 0.14f + v, 0.44f + v, 0.13f);
-    }
-    const auto &palms = palmTrees();
-    for (size_t i = 0; i < palms.size(); ++i)
-        drawPalm(dl, world, palms[i].x, palms[i].y, palms[i].z, palms[i].s,
-                 0.4f + 0.8f * hash01(static_cast<int>(i) + 950), static_cast<int>(i) + 17);
-}
 
 // The hut: earth plinth, clay walls, bamboo posts, gable roof, door, windows
 // that glow at night and a hurricane lantern by the door.
@@ -193,6 +160,18 @@ void drawHaystacks(DrawList &dl, const World &world) {
 // The horizon: in the flat delta every view ends in a dark line of village
 // trees, with roofs showing between them.
 void drawHorizon(DrawList &dl) {
+    // The tree lines themselves are drawn by world/Vegetation (horizonTrees).
+    const int CLUMPS = 150;
+    for (int i = 0; i < CLUMPS; ++i) {
+        float a = i * 2.0f * PI / CLUMPS + (hash01(i + 400) - 0.5f) * 0.03f;
+        float r = 230.0f + 90.0f * hash01(i + 410);
+        float cx = std::cos(a) * r, cz = std::sin(a) * r;
+        if (hash01(i + 430) < 0.3f)
+            drawSmallHouse(dl, cx + 6.0f, -0.2f, cz + 5.0f, a * RAD2DEG, 1.2f, hash01(i + 440) < 0.6f);
+    }
+}
+
+void horizonTrees(std::vector<TreeSpot> &leafy, std::vector<TreeSpot> &palms) {
     const int CLUMPS = 150;
     for (int i = 0; i < CLUMPS; ++i) {
         float a = i * 2.0f * PI / CLUMPS + (hash01(i + 400) - 0.5f) * 0.03f;
@@ -203,19 +182,10 @@ void drawHorizon(DrawList &dl) {
             float ox = (hash01(i * 7 + t) - 0.5f) * 16.0f;
             float oz = (hash01(i * 11 + t) - 0.5f) * 10.0f;
             float s = 2.0f + 2.2f * hash01(i * 13 + t);
-            float g = 0.30f + 0.08f * hash01(i * 17 + t);
-            if (hash01(i * 19 + t) < 0.25f) {
-                // Palm silhouette.
-                beginPlace(dl, cx + ox, -0.3f, cz + oz, 0.0f, s * 0.5f);
-                drawBox(dl, 0.0f, 6.0f, 0.0f, 0.4f, 12.0f, 0.4f, 0.35f, 0.30f, 0.22f);
-                drawPyramid(dl, 0.0f, 11.0f, 0.0f, 6.0f, 2.5f, 6.0f, 0.12f, g, 0.12f);
-                endPlace(dl);
-            } else {
-                drawLeafyTree(dl, cx + ox, -0.3f, cz + oz, s, 0.12f, g, 0.12f);
-            }
+            TreeSpot spot{cx + ox, -0.3f, cz + oz, s};
+            if (hash01(i * 19 + t) < 0.25f) palms.push_back(spot);
+            else                            leafy.push_back(spot);
         }
-        if (hash01(i + 430) < 0.3f)
-            drawSmallHouse(dl, cx + 6.0f, -0.2f, cz + 5.0f, a * RAD2DEG, 1.2f, hash01(i + 440) < 0.6f);
     }
 }
 

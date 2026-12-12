@@ -13,6 +13,8 @@ Mesh &Mesh::operator=(Mesh &&o) noexcept {
         release();
         m_vao = o.m_vao; m_vbo = o.m_vbo; m_ibo = o.m_ibo; m_instanceVbo = o.m_instanceVbo;
         m_indexCount = o.m_indexCount; m_instanceCount = o.m_instanceCount;
+        m_instanceLayout = std::move(o.m_instanceLayout);
+        m_instanceFirstLocation = o.m_instanceFirstLocation;
         o.m_vao = o.m_vbo = o.m_ibo = o.m_instanceVbo = 0;
         o.m_indexCount = o.m_instanceCount = 0;
     }
@@ -75,6 +77,26 @@ void Mesh::setInstances(const std::vector<float> &data, const std::vector<int> &
         offset += layout[i];
     }
     m_instanceCount = stride > 0 ? static_cast<GLsizei>(data.size() / stride) : 0;
+    m_instanceLayout = layout;
+    m_instanceFirstLocation = firstLocation;
+    glBindVertexArray(0);
+}
+
+void Mesh::drawInstancedRange(int first, int count) const {
+    if (!valid() || count <= 0 || first < 0 || first + count > m_instanceCount) return;
+    int stride = 0;
+    for (int n : m_instanceLayout) stride += n;
+    glBindVertexArray(m_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, m_instanceVbo);
+    size_t base = static_cast<size_t>(first) * stride;
+    int offset = 0;
+    for (size_t i = 0; i < m_instanceLayout.size(); ++i) {
+        GLuint loc = static_cast<GLuint>(m_instanceFirstLocation + static_cast<int>(i));
+        glVertexAttribPointer(loc, m_instanceLayout[i], GL_FLOAT, GL_FALSE, stride * sizeof(float),
+                              reinterpret_cast<void *>((base + offset) * sizeof(float)));
+        offset += m_instanceLayout[i];
+    }
+    glDrawElementsInstanced(GL_TRIANGLES, m_indexCount, GL_UNSIGNED_INT, nullptr, count);
     glBindVertexArray(0);
 }
 
@@ -87,9 +109,7 @@ void Mesh::draw() const {
 
 void Mesh::drawInstanced() const {
     if (!valid() || m_instanceCount <= 0) return;
-    glBindVertexArray(m_vao);
-    glDrawElementsInstanced(GL_TRIANGLES, m_indexCount, GL_UNSIGNED_INT, nullptr, m_instanceCount);
-    glBindVertexArray(0);
+    drawInstancedRange(0, m_instanceCount);     // also resets the attribute offsets
 }
 
 } // namespace dk

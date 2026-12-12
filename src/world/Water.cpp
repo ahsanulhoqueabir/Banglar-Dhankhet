@@ -60,7 +60,8 @@ bool Water::init() {
 
     // Pond: an ellipse slightly larger than the basin; the banks hide the edge.
     glm::vec2 c = L.pondCenter(), r = L.pondRadii() * 1.12f;
-    uint32_t centre = b.vertex(c.x, L.pondWaterY(), c.y, POND, 0.0f);
+    // For the pond, the second value is the depth (1 in the middle, 0 at the edge).
+    uint32_t centre = b.vertex(c.x, L.pondWaterY(), c.y, POND, 1.0f);
     const int SEG = 48;
     for (int i = 0; i <= SEG; ++i) {
         float a = i * 2.0f * PI / SEG;
@@ -72,9 +73,15 @@ bool Water::init() {
     return true;
 }
 
-void Water::draw(Renderer &renderer, const World &world) {
+void Water::draw(Renderer &renderer, const World &world, unsigned int reflection, int width,
+                 int height) {
     const Environment &e = world.env;
     renderer.applyFrameUniforms(m_shader);
+    m_shader.set("uReflection", 0);
+    m_shader.set("uHasReflection", reflection ? 1 : 0);
+    m_shader.set("uViewport", glm::vec2(static_cast<float>(width), static_cast<float>(height)));
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, reflection);
     m_shader.set("uTime", world.clock.animTime);
     m_shader.set("uGrowth", world.crop.growth);
     m_shader.set("uRain", world.weather.rain);
@@ -86,6 +93,7 @@ void Water::draw(Renderer &renderer, const World &world) {
     glDepthMask(GL_FALSE);
     m_mesh.draw();
     glDepthMask(GL_TRUE);
+    glBindTexture(GL_TEXTURE_2D, 0);
 }
 
 } // namespace dk

@@ -6,6 +6,7 @@ layout(location = 2) in vec4 aColor;
 layout(location = 3) in vec3 aEmission;
 
 uniform mat4  uViewProj;
+uniform vec4  uClipPlane;   // reflection pass: keep only what is above the water
 uniform float uPointSize;
 
 out vec3 vWorldPos;
@@ -19,5 +20,6 @@ void main() {
     vColor      = aColor;
     vEmission   = aEmission;
     gl_Position = uViewProj * vec4(aPos, 1.0);
+    gl_ClipDistance[0] = dot(vec4(aPos, 1.0), uClipPlane);
     gl_PointSize = uPointSize;
 }

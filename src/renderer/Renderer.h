@@ -38,6 +38,7 @@ struct FrameUniforms {
     glm::vec3 fogColor{0.8f};
     float     fogStart = 40.0f;
     float     fogEnd   = 135.0f;
+    glm::vec4 clipPlane{0.0f};      // used while GL_CLIP_DISTANCE0 is enabled
 };
 
 class Renderer {

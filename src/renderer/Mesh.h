@@ -27,6 +27,9 @@ public:
 
     void draw() const;
     void drawInstanced() const;
+    // Draw instances [first, first + count) only (OpenGL 3.3 has no base
+    // instance, so the instance attributes are re-pointed at an offset).
+    void drawInstancedRange(int first, int count) const;
     bool valid() const { return m_vao != 0 && m_indexCount > 0; }
     int  instanceCount() const { return m_instanceCount; }
     int  triangleCount() const { return m_indexCount / 3; }
@@ -37,6 +40,8 @@ private:
     GLuint m_vao = 0, m_vbo = 0, m_ibo = 0, m_instanceVbo = 0;
     GLsizei m_indexCount = 0;
     GLsizei m_instanceCount = 0;
+    std::vector<int> m_instanceLayout;
+    int m_instanceFirstLocation = 0;
 };
 
 } // namespace dk

@@ -68,7 +68,7 @@ int Application::run(const Options &options) {
     m_interactive = !screenshotMode;
 
     if (!m_renderer.init() || !m_hud.init(win) || !m_terrain.init() || !m_water.init() ||
-        !m_rice.init()) {
+        !m_rice.init() || !m_vegetation.init()) {
         std::fprintf(stderr, "Start-up failed: could not load shaders or UI.\n");
         m_window.destroy();
         return 1;
@@ -295,7 +295,8 @@ FrameUniforms Application::frameUniforms(const CameraView &view, float aspect) c
     return f;
 }
 
-void Application::renderScene(const CameraView &view, const glm::mat4 &viewProj) {
+void Application::renderScene(const CameraView &view, const glm::mat4 &viewProj, bool reflection,
+                              int width, int height) {
     DrawList &dl = m_renderer.list();
     const World &w = m_world;
 
@@ -310,21 +311,34 @@ void Application::renderScene(const CameraView &view, const glm::mat4 &viewProj)
     drawSunAndMoon(dl, w, view);
     m_renderer.flush(sky);
 
-    // Ground, ridges and the rice crop.
+    // In the mirrored pass only what is above the water may be drawn.
+    if (reflection) glEnable(GL_CLIP_DISTANCE0);
+
+    // Ground, ridges and the rice crop (the rice hides its own reflection).
     Frustum frustum;
     frustum.update(viewProj);
     m_terrain.draw(m_renderer, frustum, w.weather.rain);
-    m_rice.draw(m_renderer, w);
+    if (!reflection) m_rice.draw(m_renderer, frustum, w);
 
-    // Buildings, trees, the farmer and other modelled objects.
+    // Buildings, the farmer and other modelled objects, then the plants.
     drawHorizon(dl);
     drawCrossings(dl);
     drawPondSteps(dl);
     drawHouse(dl, w);
     drawHaystacks(dl, w);
-    drawTrees(dl, w);
     drawFarmer(dl, w);
     m_renderer.flush(PassState{});
+    m_vegetation.draw(m_renderer, frustum, w, reflection);
+
+    PassState unlit;
+    unlit.lit = false; unlit.fog = false;
+    if (reflection) {
+        drawClouds(dl, w);
+        drawBirds(dl, w);
+        m_renderer.flush(unlit);
+        glDisable(GL_CLIP_DISTANCE0);
+        return;
+    }
 
     // Soft blob shadows laid on the ground.
     PassState shadows;
@@ -333,12 +347,10 @@ void Application::renderScene(const CameraView &view, const glm::mat4 &viewProj)
     drawShadows(dl, w);
     m_renderer.flush(shadows);
 
-    // Water surfaces (blended over the ground).
-    m_water.draw(m_renderer, w);
+    // Water surfaces (blended over the ground), reflecting the mirrored pass.
+    m_water.draw(m_renderer, w, m_reflectionOk ? m_reflection.colorTexture() : 0, width, height);
 
     // Unlit effects.
-    PassState unlit;
-    unlit.lit = false; unlit.fog = false;
     drawClouds(dl, w);
     drawBirds(dl, w);
     m_renderer.flush(unlit);
@@ -358,6 +370,39 @@ void Application::renderScene(const CameraView &view, const glm::mat4 &viewProj)
     m_renderer.flush(rain);
 }
 
+// Render the scene mirrored in the water plane, at half resolution, into
+// the reflection buffer that the water shader samples.
+void Application::renderReflection(const CameraView &view, const FrameUniforms &fu, float aspect,
+                                   int width, int height) {
+    m_reflectionOk = false;
+    if (!m_settings.waterReflections) return;
+    int rw = std::max(1, width / 2), rh = std::max(1, height / 2);
+    if (!m_reflection.resize(rw, rh)) return;
+
+    const float h = Water::REFLECT_Y;
+    glm::mat4 mirror(1.0f);
+    mirror[1][1] = -1.0f;
+    mirror[3][1] = 2.0f * h;
+    const Camera &cam = activeCamera();
+    FrameUniforms rf = fu;
+    rf.viewProj = cam.projection(aspect) * cam.viewMatrix() * mirror;
+    rf.eye.y = 2.0f * h - rf.eye.y;
+    // Clip a little above the mirror: flat ground just above the water would
+    // otherwise be seen from below at grazing angles instead of the sky.
+    rf.clipPlane = glm::vec4(0.0f, 1.0f, 0.0f, -(h + 0.2f));
+    CameraView rv = view;
+    rv.eye[1] = 2.0f * h - view.eye[1];
+    rv.target[1] = 2.0f * h - view.target[1];
+    rv.up[1] = -view.up[1];
+
+    const Environment &e = m_world.env;
+    m_reflection.bind();
+    m_renderer.beginFrame(rw, rh, glm::vec3(e.zenith[0], e.zenith[1], e.zenith[2]), rf);
+    renderScene(rv, rf.viewProj, true, rw, rh);
+    RenderTarget::bindDefault();
+    m_reflectionOk = true;
+}
+
 void Application::renderFrame() {
     int fbw = 0, fbh = 0;
     m_window.framebufferSize(fbw, fbh);
@@ -367,8 +412,9 @@ void Application::renderFrame() {
     const Environment &e = m_world.env;
 
     FrameUniforms fu = frameUniforms(view, aspect);
+    renderReflection(view, fu, aspect, fbw, fbh);
     m_renderer.beginFrame(fbw, fbh, glm::vec3(e.zenith[0], e.zenith[1], e.zenith[2]), fu);
-    renderScene(view, fu.viewProj);
+    renderScene(view, fu.viewProj, false, fbw, fbh);
     HudStatus status;
     status.walking = m_walking;
     status.following = m_camera.following();

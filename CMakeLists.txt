@@ -92,6 +92,7 @@ set(DHANKHET_SOURCES
     src/renderer/Frustum.cpp
     src/renderer/Mesh.cpp
     src/renderer/Primitives.cpp
+    src/renderer/RenderTarget.cpp
     src/renderer/Renderer.cpp
     src/renderer/Screenshot.cpp
     src/renderer/Shader.cpp
@@ -99,6 +100,7 @@ set(DHANKHET_SOURCES
     src/world/Environment.cpp
     src/world/Farmer.cpp
     src/world/FieldLayout.cpp
+    src/world/FoliageMeshes.cpp
     src/world/Fields.cpp
     src/world/GroundTextures.cpp
     src/world/RiceField.cpp
@@ -106,6 +108,7 @@ set(DHANKHET_SOURCES
     src/world/Water.cpp
     src/world/Sky.cpp
     src/world/Effects.cpp
+    src/world/Vegetation.cpp
     src/world/Village.cpp
     src/world/World.cpp
     src/gameplay/Collision.cpp

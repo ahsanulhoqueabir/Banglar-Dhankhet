@@ -66,6 +66,7 @@ void Renderer::applyFrameUniforms(Shader &s) const {
     s.set("uFogColor", m_frame.fogColor);
     s.set("uFogStart", m_frame.fogStart);
     s.set("uFogEnd", m_frame.fogEnd);
+    s.set("uClipPlane", m_frame.clipPlane);
 }
 
 void Renderer::drawArray(GLenum mode, const std::vector<Vertex> &verts) {

@@ -8,6 +8,7 @@ layout(location = 3) in vec4 iPosRot;   // world position and rotation (radians)
 layout(location = 4) in vec4 iParams;   // height scale, shade, growth offset, phase
 
 uniform mat4  uViewProj;
+uniform vec4  uClipPlane;   // reflection pass: keep only what is above the water
 uniform float uTime;
 uniform float uGrowth;     // 0 seedlings, 1 green, 2 ripe
 uniform float uWind;       // 0 calm .. 1 storm
@@ -20,7 +21,7 @@ out vec3 vColor;
 void main() {
     float g = clamp(uGrowth + iParams.z, 0.0, 2.0);
     float t = clamp(g - 1.0, 0.0, 1.0);
-    float heightMul = (g < 1.0) ? mix(0.42, 1.0, g) : mix(1.0, 1.08, t);
+    float heightMul = (g < 1.0) ? mix(0.36, 1.0, g) : mix(1.0, 1.08, t);
     float grain = (g < 1.0) ? max(0.0, g * 1.6 - 1.25) : 0.35 + 0.95 * t;
     float droop = (g < 1.0) ? 0.0 : t;
 
@@ -42,7 +43,7 @@ void main() {
 
     float height = iParams.x * heightMul;
     p.y *= height;
-    p.xz *= mix(0.7, 1.0, min(g, 1.0)) * (0.8 + 0.2 * height);
+    p.xz *= mix(0.4, 1.0, min(g, 1.0)) * (0.8 + 0.2 * height);   // young seedlings are thin
 
     float c = cos(iPosRot.w), s = sin(iPosRot.w);
     p.xz = vec2(c * p.x - s * p.z, s * p.x + c * p.z);
@@ -60,4 +61,5 @@ void main() {
     vWorldPos = iPosRot.xyz + p;
     vNormal = normalize(n + vec3(0.0, 0.7, 0.0));
     gl_Position = uViewProj * vec4(vWorldPos, 1.0);
+    gl_ClipDistance[0] = dot(vec4(vWorldPos, 1.0), uClipPlane);
 }

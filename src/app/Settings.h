@@ -8,6 +8,7 @@ struct Settings {
     bool  invertY          = false;
     float fovDeg           = 75.0f;
     bool  headBob          = true;
+    bool  waterReflections = true;
     float masterVolume     = 0.8f;
     float footstepVolume   = 0.8f;
 };
