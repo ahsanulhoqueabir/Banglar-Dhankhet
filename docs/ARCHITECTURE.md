@@ -8,7 +8,7 @@ uses the layers below it.
 | App | `src/app/` | `Application` (main loop, input, camera modes, render order), `CommandLine`, `Settings` |
 | Gameplay | `src/gameplay/` | `Camera` interface, `Player` (first-person walking), `Collision` (solid shapes in a grid, deep water, surfaces underfoot), `Footsteps` (synthesised step sounds), `Ambience` and `AmbienceSounds` (soundscape and its synthesised loops and bird calls), `OrbitCamera` (overview) |
 | World | `src/world/` | `World` state and update, `Environment` (24-hour cycle), `FieldLayout` (plots, ridges, canal, road, pond, height queries), `Terrain`, `GroundTextures`, `RiceField`, `Vegetation` and `FoliageMeshes` (plants), `Water`, `Fields` (crossings, steps), `Village`, `Homestead` (neighbouring homesteads), `InfoPoints` (information cards and tour stops), `Animals` (ducks, cows, egrets), `Villagers`, `Sky`, `Effects`, `Farmer` |
-| Renderer | `src/renderer/` | `Shader` (with `#include`), `Mesh` (static and instanced buffers, instance ranges), `RenderTarget` (off-screen buffer), `ShadowMap` (depth map from the sun or moon), `Texture`, `Frustum`, `DrawList`, `Primitives`, `Renderer`, `Screenshot` |
+| Renderer | `src/renderer/` | `Shader` (with `#include`), `Mesh` (static and instanced buffers, instance ranges), `RenderTarget` (off-screen buffer), `ShadowMap` (depth map from the sun or moon), `PostProcess` (off-screen scene, bloom, tone curve, vignette), `Texture`, `Frustum`, `DrawList`, `Primitives`, `Renderer`, `Screenshot` |
 | Platform and core | `src/platform/`, `src/core/` | `Window` (GLFW), `Audio` (miniaudio device, voice and loop mixer), `Synth` (noise, filters and loop helpers for sound), `MathUtil`, `Noise`, `Paths` |
 | UI | `src/ui/` | `Hud`: information panel, timeline, controls panel, notifications |
 
@@ -41,7 +41,7 @@ edge of the land (`-DDHANKHET_BUILD_TESTS=ON`, then `ctest`).
 2. `Application::renderFrame` builds the camera matrices from the active camera (the walking `Player` or the overview `OrbitCamera`) and the lighting values.
 3. `Application::renderShadowMap` renders trees, houses, the farmer and the other solid objects from the sun (or moon) into a 2048 px depth map that follows the viewer (45 m radius when walking, wider in the overview). `lighting.glsl` samples it with 3x3 PCF and applies it to the diffuse light only; overcast weather softens it. Small plants and rice do not cast shadows.
 3b. `Application::renderReflection` draws the scene mirrored in the water plane (y = -0.15 m) at half resolution into an off-screen `RenderTarget`. A clip plane (`gl_ClipDistance`) keeps only what is above the water; rice, grass, hyacinth, shadows and effects are skipped in this pass.
-4. `Renderer::beginFrame` starts the main view.
+4. If post-processing is on, the scene is drawn into an off-screen `RenderTarget` (`PostProcess::begin`); `Renderer::beginFrame` starts the main view.
 5. Scene code adds geometry to the `DrawList` using a matrix stack (push, translate, rotate, scale, pop). Vertices are transformed to world space as they are added.
 6. `Renderer::flush` uploads the list into one streaming vertex buffer and draws it with the scene shader and the render state for that pass. Passes, in order:
    1. Sky gradient, stars, sun and moon (unlit, no depth writes)
@@ -98,7 +98,7 @@ image files.
 | 4 | Vegetation and water: instanced rice and grass, trees, wind, reflective water | Done |
 | 5 | Atmosphere and village: shadow maps, weather, more homesteads, ambient audio | Done |
 | 6 | Life and learning: farmers, animals, seasons, information points, guided tour, minimap | Done (villager on the road, three season presets, information points, minimap, tour) |
-| 7 | Polish and release: packaging, build workflow, documentation | In progress: ZIP/tar packaging and a Linux + Windows build workflow added; post-processing and a physical sky model not done |
+| 7 | Polish and release: packaging, build workflow, post-processing | Done (the sky is still a colour gradient, not a physical model; no HDR pipeline) |
 
 The `DrawList` keeps the original scene code readable during the move to
 modern OpenGL. Since Phase 2, the terrain, ridges, rice and water are static

@@ -94,6 +94,7 @@ set(DHANKHET_SOURCES
     src/renderer/Primitives.cpp
     src/renderer/RenderTarget.cpp
     src/renderer/ShadowMap.cpp
+    src/renderer/PostProcess.cpp
     src/renderer/Renderer.cpp
     src/renderer/Screenshot.cpp
     src/renderer/Shader.cpp
