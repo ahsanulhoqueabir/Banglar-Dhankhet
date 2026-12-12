@@ -42,7 +42,15 @@ FetchContent_Declare(imgui
     GIT_TAG        v1.91.9b
     GIT_SHALLOW    TRUE)
 
-FetchContent_MakeAvailable(glfw glm imgui)
+# miniaudio: sound output (single header; SOURCE_SUBDIR keeps its own CMake
+# project, examples and tests out of the build)
+FetchContent_Declare(miniaudio
+    GIT_REPOSITORY https://github.com/mackron/miniaudio.git
+    GIT_TAG        0.11.22
+    GIT_SHALLOW    TRUE
+    SOURCE_SUBDIR  do-not-build)
+
+FetchContent_MakeAvailable(glfw glm imgui miniaudio)
 
 # GLAD (OpenGL 3.3 core loader) is generated once and kept in external/glad.
 add_library(glad STATIC external/glad/src/gl.c)
@@ -59,6 +67,10 @@ add_library(imgui STATIC
 target_include_directories(imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
 target_link_libraries(imgui PUBLIC glfw)
 
+# miniaudio is compiled once in src/platform/Audio.cpp.
+add_library(miniaudio INTERFACE)
+target_include_directories(miniaudio INTERFACE ${miniaudio_SOURCE_DIR})
+
 # stb single-header libraries
 add_library(stb INTERFACE)
 target_include_directories(stb INTERFACE external/stb)
@@ -74,6 +86,7 @@ set(DHANKHET_SOURCES
     src/app/CommandLine.cpp
     src/core/Noise.cpp
     src/core/Paths.cpp
+    src/platform/Audio.cpp
     src/platform/Window.cpp
     src/renderer/DrawList.cpp
     src/renderer/Frustum.cpp
@@ -95,12 +108,18 @@ set(DHANKHET_SOURCES
     src/world/Effects.cpp
     src/world/Village.cpp
     src/world/World.cpp
+    src/gameplay/Collision.cpp
+    src/gameplay/Footsteps.cpp
     src/gameplay/OrbitCamera.cpp
+    src/gameplay/Player.cpp
     src/ui/Hud.cpp)
 
 add_executable(dhankhet ${DHANKHET_SOURCES})
 target_include_directories(dhankhet PRIVATE src)
-target_link_libraries(dhankhet PRIVATE glad glfw glm::glm imgui stb OpenGL::GL)
+target_link_libraries(dhankhet PRIVATE glad glfw glm::glm imgui stb miniaudio OpenGL::GL)
+if(UNIX AND NOT APPLE)
+    target_link_libraries(dhankhet PRIVATE ${CMAKE_DL_LIBS} pthread m)
+endif()
 target_compile_definitions(dhankhet PRIVATE GLM_FORCE_SILENT_WARNINGS)
 
 if(MSVC)
@@ -126,6 +145,24 @@ add_custom_command(TARGET dhankhet POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:dhankhet>/assets
     COMMENT "Copying shaders and assets")
+
+# ---------------------------------------------------------------------------
+# Optional: headless tests (no window needed)
+# ---------------------------------------------------------------------------
+option(DHANKHET_BUILD_TESTS "Build the headless tests" OFF)
+if(DHANKHET_BUILD_TESTS)
+    enable_testing()
+    set(TEST_SOURCES ${DHANKHET_SOURCES})
+    list(REMOVE_ITEM TEST_SOURCES src/main.cpp)
+    add_executable(movement_test tests/movement_test.cpp ${TEST_SOURCES})
+    target_include_directories(movement_test PRIVATE src)
+    target_link_libraries(movement_test PRIVATE glad glfw glm::glm imgui stb miniaudio OpenGL::GL)
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(movement_test PRIVATE ${CMAKE_DL_LIBS} pthread m)
+    endif()
+    target_compile_definitions(movement_test PRIVATE GLM_FORCE_SILENT_WARNINGS)
+    add_test(NAME movement COMMAND movement_test)
+endif()
 
 # ---------------------------------------------------------------------------
 # Optional: the original single-file version, kept for reference

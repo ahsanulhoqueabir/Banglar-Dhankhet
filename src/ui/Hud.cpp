@@ -2,7 +2,6 @@
 
 #include "core/MathUtil.h"
 #include "core/Paths.h"
-#include "gameplay/OrbitCamera.h"
 #include "world/Environment.h"
 #include "world/Farmer.h"
 
@@ -70,7 +69,13 @@ void Hud::update(float dt) {
     if (m_toastTimer > 0.0f) m_toastTimer -= dt;
 }
 
-void Hud::render(const World &world, const OrbitCamera &camera) {
+void Hud::setMouseEnabled(bool on) {
+    ImGuiIO &io = ImGui::GetIO();
+    if (on) io.ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
+    else    io.ConfigFlags |= ImGuiConfigFlags_NoMouse;
+}
+
+MenuAction Hud::render(const World &world, const HudStatus &status, Settings *menu) {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
@@ -81,7 +86,8 @@ void Hud::render(const World &world, const OrbitCamera &camera) {
     char line[160], timeBuf[16];
 
     // --- Information panel (top left) ----------------------------------------
-    const float px = 16.0f, py = 16.0f, pw = 340.0f, ph = 162.0f;
+    const int rows = status.walking ? 5 : 4;
+    const float px = 16.0f, py = 16.0f, pw = 340.0f, ph = 90.0f + rows * 18.0f;
     drawPanel(dl, px, py, pw, ph);
     float tx = px + 14.0f, y = py + 12.0f;
     dl->AddText(m_fontLarge, L, ImVec2(tx, y), TEXT_TITLE, "BANGLAR DHANKHET");
@@ -94,13 +100,18 @@ void Hud::render(const World &world, const OrbitCamera &camera) {
                   world.clock.speed(), world.clock.paused ? "PAUSED" : "Running",
                   world.clock.animate ? "on" : "off");
     dl->AddText(m_fontSmall, S, ImVec2(tx, y), TEXT_SOFT, line);
-    const char *labels[4][2] = {
+    const char *cameraText = status.walking ? "Walking (first person)"
+                           : status.following ? "Overview, following the farmer"
+                                              : "Overview (free orbit)";
+    const char *labels[5][2] = {
         {"Weather", world.weather.raining ? "Monsoon rain" : "Clear sky"},
         {"Crop", cropName(world.crop.stage)},
         {"Farmer", farmerStatus(world.farmer)},
-        {"Camera", camera.following() ? "Following the farmer" : "Free orbit"},
+        {"Camera", cameraText},
+        {"Underfoot", status.ground ? status.ground : ""},
     };
-    for (const auto &row : labels) {
+    for (int r = 0; r < rows; ++r) {
+        const auto &row = labels[r];
         y += 18.0f;
         std::snprintf(line, sizeof(line), "%s:  %s", row[0], row[1]);
         dl->AddText(m_fontSmall, S, ImVec2(tx, y), TEXT_SOFT, line);
@@ -138,19 +149,32 @@ void Hud::render(const World &world, const OrbitCamera &camera) {
 
     // --- Controls panel (bottom left) or a hint ----------------------------------
     if (showHelp) {
-        static const char *ROWS[][2] = {
+        static const char *WALK_ROWS[][2] = {
+            {"Mouse", "Look around"},             {"W A S D", "Walk"},
+            {"Shift", "Run"},                     {"Ctrl", "Crouch"},
+            {"Space", "Jump / step up"},          {"V", "Overview camera"},
+            {"P", "Pause / resume time"},         {"[  ]", "Slower / faster"},
+            {",  .", "Time -/+ 30 minutes"},      {"1 - 6", "Dawn/Morn/Noon/Aft/Dusk/Night"},
+            {"N", "New day (05:00)"},             {"R", "Monsoon rain on/off"},
+            {"G", "Next crop stage"},             {"F", "Freeze / resume motion"},
+            {"F12", "Save screenshot (.png)"},    {"F11", "Fullscreen"},
+            {"H", "Hide this panel"},             {"Esc", "Menu and settings"},
+        };
+        static const char *ORBIT_ROWS[][2] = {
             {"Mouse L-drag", "Orbit camera"},     {"Mouse R-drag", "Pan camera"},
             {"Wheel / + -", "Zoom"},              {"W A S D", "Move camera"},
             {"Arrow keys", "Orbit camera"},       {"C", "Follow the farmer"},
-            {"R", "Reset camera"},                {"Space", "Pause / resume time"},
-            {"[  ]", "Slower / faster"},          {",  .", "Time -/+ 30 minutes"},
-            {"1 - 6", "Dawn/Morn/Noon/Aft/Dusk/Night"}, {"T", "Restart day (05:00)"},
-            {"M", "Monsoon rain on/off"},         {"G", "Next crop stage"},
-            {"F", "Freeze / resume motion"},      {"P", "Save screenshot (.png)"},
-            {"F11", "Fullscreen"},                {"H", "Hide this panel"},
-            {"Esc", "Quit"},
+            {"Backspace", "Reset camera"},        {"V", "Walk from here"},
+            {"P", "Pause / resume time"},         {"[  ]", "Slower / faster"},
+            {",  .", "Time -/+ 30 minutes"},      {"1 - 6", "Dawn/Morn/Noon/Aft/Dusk/Night"},
+            {"N", "New day (05:00)"},             {"R", "Monsoon rain on/off"},
+            {"G", "Next crop stage"},             {"F", "Freeze / resume motion"},
+            {"F12", "Save screenshot (.png)"},    {"F11", "Fullscreen"},
+            {"H", "Hide this panel"},             {"Esc", "Menu and settings"},
         };
-        const int N = sizeof(ROWS) / sizeof(ROWS[0]);
+        const char *(*ROWS)[2] = status.walking ? WALK_ROWS : ORBIT_ROWS;
+        const int N = status.walking ? static_cast<int>(sizeof(WALK_ROWS) / sizeof(WALK_ROWS[0]))
+                                     : static_cast<int>(sizeof(ORBIT_ROWS) / sizeof(ORBIT_ROWS[0]));
         const int PER_COL = (N + 1) / 2;
         const float lineH = 18.0f, colW = 310.0f, hw = colW * 2.0f + 10.0f;
         const float hh = PER_COL * lineH + 46.0f, hy = screen.y - 16.0f - hh;
@@ -179,8 +203,81 @@ void Hud::render(const World &world, const OrbitCamera &camera) {
         dl->AddText(m_fontLarge, L, ImVec2(x, ty), rgba(1.0f, 0.95f, 0.85f, a), m_toast.c_str());
     }
 
+    // --- Crosshair while walking -----------------------------------------------
+    if (status.walking && !menu) {
+        ImVec2 c(screen.x * 0.5f, screen.y * 0.5f);
+        dl->AddCircleFilled(c, 3.0f, IM_COL32(0, 0, 0, 90));
+        dl->AddCircleFilled(c, 2.0f, IM_COL32(255, 255, 255, 200));
+    }
+
+    MenuAction action = MenuAction::None;
+    if (menu) action = drawMenu(*menu, screen);
+
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+    return action;
+}
+
+MenuAction Hud::drawMenu(Settings &st, ImVec2 screen) {
+    MenuAction action = MenuAction::None;
+    // Dim the scene behind the menu.
+    ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(0, 0), screen, IM_COL32(0, 0, 0, 110));
+
+    const float w = 400.0f;
+    ImGui::SetNextWindowPos(ImVec2(screen.x * 0.5f, screen.y * 0.5f), ImGuiCond_Always,
+                            ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(w, 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22.0f, 18.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8.0f, 9.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 6.0f);
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.04f, 0.06f, 0.09f, 0.92f));
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.95f, 0.72f, 0.25f, 0.85f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(1.0f, 0.80f, 0.35f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.85f, 0.62f, 0.18f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_SliderGrab, ImVec4(0.95f, 0.72f, 0.25f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_CheckMark, ImVec4(0.95f, 0.72f, 0.25f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.16f, 0.19f, 0.24f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ImVec4(0.22f, 0.26f, 0.32f, 1.0f));
+
+    ImGui::Begin("Menu", nullptr,
+                 ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+                     ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
+                     ImGuiWindowFlags_NoSavedSettings);
+    ImGui::PushFont(m_fontLarge);
+    ImGui::TextColored(ImVec4(0.98f, 0.78f, 0.32f, 1.0f), "Paused");
+    ImGui::PopFont();
+    ImGui::TextDisabled("Time stands still while this menu is open.");
+    ImGui::Separator();
+
+    ImGui::PushFont(m_fontSmall);
+    ImGui::PushItemWidth(-150.0f);
+    ImGui::TextUnformatted("Controls");
+    ImGui::SliderFloat("Mouse sensitivity", &st.mouseSensitivity, 0.2f, 3.0f, "%.1f");
+    ImGui::Checkbox("Invert mouse Y", &st.invertY);
+    ImGui::SliderFloat("Field of view", &st.fovDeg, 55.0f, 100.0f, "%.0f deg");
+    ImGui::Checkbox("Head bob while walking", &st.headBob);
+    ImGui::Spacing();
+    ImGui::TextUnformatted("Sound");
+    ImGui::SliderFloat("Master volume", &st.masterVolume, 0.0f, 1.0f, "%.2f");
+    ImGui::SliderFloat("Footsteps", &st.footstepVolume, 0.0f, 1.0f, "%.2f");
+    ImGui::PopItemWidth();
+    ImGui::Spacing();
+    ImGui::TextDisabled("Press H at any time to show or hide the controls.");
+    ImGui::Separator();
+
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.08f, 0.06f, 0.02f, 1.0f));
+    float bw = (w - 44.0f - 8.0f) * 0.5f;
+    if (ImGui::Button("Resume  (Esc)", ImVec2(bw, 34.0f))) action = MenuAction::Resume;
+    ImGui::SameLine();
+    if (ImGui::Button("Quit", ImVec2(bw, 34.0f))) action = MenuAction::Quit;
+    ImGui::PopStyleColor();
+    ImGui::PopFont();
+    ImGui::End();
+
+    ImGui::PopStyleColor(8);
+    ImGui::PopStyleVar(4);
+    return action;
 }
 
 } // namespace dk

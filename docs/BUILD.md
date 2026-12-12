@@ -87,11 +87,23 @@ cmake -S . -B build -DDHANKHET_BUILD_LEGACY=ON
 cmake --build build --target dhankhet_legacy
 ```
 
+## Tests
+
+The movement and collision checks run without a window:
+
+```bash
+cmake -S . -B build -DDHANKHET_BUILD_TESTS=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
 ## Troubleshooting
 
 | Problem | Fix |
 |---------|-----|
 | "Could not open an OpenGL 3.3 window" | Update the graphics driver. On very old laptops, select the dedicated GPU. |
 | "Could not read shader files" | Run the program from the build folder, or keep `shaders/` and `assets/` next to the executable. |
-| CMake cannot download GLFW, GLM or ImGui | Check the internet connection and that Git is installed and on the PATH. |
+| CMake cannot download GLFW, GLM, ImGui or miniaudio | Check the internet connection and that Git is installed and on the PATH. |
+| No sound | The program prints "No audio device found" and runs silently. Check the system's output device, and that the volume in the `Esc` menu is not at zero. On Linux, ALSA or PulseAudio messages in the terminal are harmless. |
+| The mouse pointer is visible while walking | Click inside the window to look around again (the pointer is freed when the window loses focus). |
 | Linux: "Failed to find wayland-scanner" | Install `libwayland-dev wayland-protocols libxkbcommon-dev`, or configure with `-DGLFW_BUILD_WAYLAND=OFF` for an X11-only build. |
