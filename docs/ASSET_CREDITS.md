@@ -2,6 +2,12 @@
 
 Every third-party file used by the project is listed here with its source and licence.
 
+## Textures
+
+No image files are used. The ground textures (grass, soil, mud, bank) and the
+macro variation map are generated procedurally at start-up from value noise in
+`src/world/GroundTextures.cpp`.
+
 ## Fonts
 
 | File | Source | Licence |

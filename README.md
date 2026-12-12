@@ -9,10 +9,11 @@ stages and explore the scene freely.
 ![Dawn, noon, monsoon rain and night](preview.png)
 
 > **Project status:** this is version 2, which is being built in phases
-> (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)). Phase 1 moves the
-> original scene onto a modular, shader-based renderer with no change in
-> behaviour. Later phases add realistic terrain, textures, dense vegetation,
-> water, first-person walking, a guided tour and more. The original
+> (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)). Phase 1 moved the
+> original scene onto a modular, shader-based renderer. Phase 2 replaces the
+> four plots with a full landscape of irregular paddy fields, textured terrain,
+> dense instanced rice and shaded water. Later phases add first-person walking,
+> richer vegetation, a guided tour and more. The original
 > single-file version is kept in [`legacy/`](legacy/).
 
 ---
@@ -20,10 +21,14 @@ stages and explore the scene freely.
 ## Features
 
 **Scene**
-- Four rice plots with earthen ridges, a main walkway, an irrigation canal and a bamboo footbridge
-- 280 animated rice plants, each one a slightly different height and shade
-- A hut with a raised earth base, bamboo posts, glowing windows and a hurricane lantern
-- A village pond with bathing steps, palm trees, leafy trees, a distant village and hills
+- A 320 m textured landscape (grass, soil, mud and worn banks) on a gently uneven heightmap, with a far ring that reaches the horizon
+- 34 irregular paddy plots of different sizes, divided by raised earthen ridges, with a wider main walkway from the canal to the road
+- Rice seedbeds near the homestead and a few dry fallow plots
+- About 61,000 instanced rice clumps (over half a million blades) that sway in the wind, ripen from green to gold and vary in height and shade
+- Shallow standing water in the paddies that reflects the sky and drains away as the rice ripens
+- A winding irrigation canal with a bamboo footbridge, a drainage ditch with a plank crossing, and a dirt road
+- A raised homestead with the hut, haystacks and a hurricane lantern, beside a village pond with brick bathing steps
+- Palm and leafy trees around the homestead, pond, canal and road, and a ring of distant villages and tree lines
 
 **Day and night**
 - A 24-hour cycle with smooth sky colour keyframes
@@ -112,6 +117,7 @@ dhankhet --rain --crop 2                   start in the rain with ripe rice
 dhankhet --paused --no-help                start paused with the controls panel hidden
 dhankhet --size 1920x1080                  open a larger window
 dhankhet --time 22 --screenshot night.png  render one frame to a file and quit
+dhankhet --view 36,14,20,12,9              start the camera close to the rice (X,Z,YAW,PITCH,DIST)
 dhankhet --help                            list all options
 ```
 

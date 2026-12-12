@@ -29,7 +29,7 @@ struct Crop {
 
 enum FarmerActivity { ACT_REST, ACT_TO_FIELD, ACT_WORKING, ACT_FINISHING, ACT_TO_HOME };
 struct Farmer {
-    float x = FARMER_HOME_X, z = FARMER_HOME_Z, y = 0.0f;
+    float x = 0.0f, z = 0.0f, y = 0.0f;
     float heading = FARMER_REST_HEAD;   // degrees, 0 = facing +z
     float walk    = 0.0f;               // 0..1 walking intensity
     float stride  = 0.0f;               // gait phase (radians)

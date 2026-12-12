@@ -26,6 +26,34 @@ GLuint compile(GLenum type, const std::string &src, const std::string &label) {
     return s;
 }
 
+// Replace lines of the form  #include "file.glsl"  with that file's text.
+std::string resolveIncludes(const std::string &src, int depth = 0) {
+    if (depth > 4) return src;
+    std::string out;
+    size_t pos = 0;
+    while (pos < src.size()) {
+        size_t end = src.find('\n', pos);
+        if (end == std::string::npos) end = src.size();
+        std::string line = src.substr(pos, end - pos);
+        size_t inc = line.find("#include");
+        if (inc != std::string::npos) {
+            size_t q0 = line.find('"', inc), q1 = line.rfind('"');
+            std::string body;
+            if (q0 != std::string::npos && q1 > q0 &&
+                readTextFile(dataPath("shaders/" + line.substr(q0 + 1, q1 - q0 - 1)), body)) {
+                out += resolveIncludes(body, depth + 1);
+            } else {
+                std::fprintf(stderr, "Shader include not found: %s\n", line.c_str());
+            }
+        } else {
+            out += line;
+        }
+        out += '\n';
+        pos = end + 1;
+    }
+    return out;
+}
+
 } // namespace
 
 Shader::~Shader() {
@@ -41,6 +69,8 @@ bool Shader::load(const std::string &name) {
                      name.c_str(), vsPath.c_str());
         return false;
     }
+    vsSrc = resolveIncludes(vsSrc);
+    fsSrc = resolveIncludes(fsSrc);
     GLuint vs = compile(GL_VERTEX_SHADER, vsSrc, vsPath);
     GLuint fs = compile(GL_FRAGMENT_SHADER, fsSrc, fsPath);
     if (!vs || !fs) return false;
@@ -76,6 +106,12 @@ void Shader::set(const char *name, int v) { glUniform1i(location(name), v); }
 void Shader::set(const char *name, float v) { glUniform1f(location(name), v); }
 void Shader::set(const char *name, const glm::vec3 &v) {
     glUniform3fv(location(name), 1, glm::value_ptr(v));
+}
+void Shader::set(const char *name, const glm::vec2 &v) {
+    glUniform2fv(location(name), 1, glm::value_ptr(v));
+}
+void Shader::set(const char *name, const glm::vec4 &v) {
+    glUniform4fv(location(name), 1, glm::value_ptr(v));
 }
 void Shader::set(const char *name, const glm::mat4 &m) {
     glUniformMatrix4fv(location(name), 1, GL_FALSE, glm::value_ptr(m));

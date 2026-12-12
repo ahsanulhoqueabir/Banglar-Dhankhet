@@ -1,4 +1,6 @@
-// Ground, paddy plots, earthen ridges, rice plants, canal and pond.
+// Small structures in and around the fields: the bamboo footbridge over the
+// canal, a plank crossing over the drainage ditch and the brick bathing
+// steps at the pond.
 #pragma once
 
 #include "renderer/DrawList.h"
@@ -6,13 +8,10 @@
 
 namespace dk {
 
-// Height of the walkable surface at (x, z).
+// Height a person stands on at (x, z).
 float groundHeightAt(float x, float z);
 
-void drawGround(DrawList &dl);
-void drawField(DrawList &dl, const World &world);
-void drawRicePlants(DrawList &dl, const World &world);
-void drawCanal(DrawList &dl, const World &world);
-void drawPond(DrawList &dl, const World &world);
+void drawCrossings(DrawList &dl);
+void drawPondSteps(DrawList &dl);
 
 } // namespace dk

@@ -6,6 +6,9 @@
 #include "platform/Window.h"
 #include "renderer/Renderer.h"
 #include "ui/Hud.h"
+#include "world/RiceField.h"
+#include "world/Terrain.h"
+#include "world/Water.h"
 #include "world/World.h"
 
 namespace dk {
@@ -27,7 +30,7 @@ private:
     void pollHeldKeys(float dt);
     void renderFrame();
     FrameUniforms frameUniforms(const CameraView &view, float aspect) const;
-    void renderScene(const CameraView &view);
+    void renderScene(const CameraView &view, const glm::mat4 &viewProj);
     void takeScreenshot(const std::string &path, bool quiet);
 
     Window      m_window;
@@ -35,6 +38,9 @@ private:
     Hud         m_hud;
     World       m_world;
     OrbitCamera m_camera;
+    Terrain     m_terrain;
+    Water       m_water;
+    RiceField   m_rice;
 
     bool   m_orbiting = false, m_panning = false;
     double m_lastX = 0.0, m_lastY = 0.0;

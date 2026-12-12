@@ -16,6 +16,8 @@ void printUsage() {
         "  --paused          start with time paused\n"
         "  --no-help         start with the controls panel hidden\n"
         "  --size WxH        window size, e.g. --size 1920x1080\n"
+        "  --view X,Z,YAW,PITCH,DIST   start the camera looking at (X, Z)\n"
+        "                    from YAW/PITCH (degrees) at DIST metres\n"
         "  --screenshot F    render one frame to F (.png or .bmp) and exit\n"
         "  --help            show this list\n");
 }
@@ -43,6 +45,13 @@ bool parseCommandLine(int argc, char **argv, Options &o) {
                 std::printf("Bad --size value, expected WxH such as 1280x720\n");
                 return false;
             }
+        } else if (!std::strcmp(a, "--view") && hasNext) {
+            if (std::sscanf(argv[++i], "%f,%f,%f,%f,%f", &o.viewX, &o.viewZ, &o.viewYaw,
+                            &o.viewPitch, &o.viewDist) != 5) {
+                std::printf("Bad --view value, expected X,Z,YAW,PITCH,DIST\n");
+                return false;
+            }
+            o.hasView = true;
         } else if (!std::strcmp(a, "--screenshot") && hasNext) {
             o.screenshot = argv[++i];
         } else if (!std::strcmp(a, "--help") || !std::strcmp(a, "-h")) {

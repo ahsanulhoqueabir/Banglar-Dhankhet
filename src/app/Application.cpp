@@ -1,6 +1,7 @@
 #include "app/Application.h"
 
 #include "core/MathUtil.h"
+#include "renderer/Frustum.h"
 #include "renderer/Screenshot.h"
 #include "world/Effects.h"
 #include "world/Environment.h"
@@ -19,7 +20,7 @@ namespace {
 
 const char *APP_TITLE = "Banglar Dhankhet - A Day in the Rice Fields of Bangladesh";
 
-constexpr float MOVE_SPEED  = 14.0f;   // metres per second for W A S D
+constexpr float MOVE_SPEED  = 28.0f;   // metres per second for W A S D
 constexpr float ORBIT_SPEED = 1.6f;    // radians per second for the arrow keys
 
 Application *appFrom(GLFWwindow *w) {
@@ -49,14 +50,15 @@ int Application::run(const Options &options) {
     glfwSetCursorPosCallback(win, cursorCallback);
     glfwSetScrollCallback(win, scrollCallback);
 
-    if (!m_renderer.init() || !m_hud.init(win)) {
+    if (!m_renderer.init() || !m_hud.init(win) || !m_terrain.init() || !m_water.init() ||
+        !m_rice.init()) {
         std::fprintf(stderr, "Start-up failed: could not load shaders or UI.\n");
         m_window.destroy();
         return 1;
     }
 
-    applyOptions(options);
     m_camera.reset();
+    applyOptions(options);
     m_world.update(0.0f, true);          // place the farmer before frame 1
 
     if (screenshotMode) {
@@ -91,6 +93,7 @@ void Application::applyOptions(const Options &o) {
     }
     if (o.paused) m_world.clock.paused = true;
     if (o.noHelp) m_hud.showHelp = false;
+    if (o.hasView) m_camera.set(o.viewX, o.viewZ, o.viewYaw, o.viewPitch, o.viewDist);
 }
 
 void Application::update(float dt) {
@@ -145,12 +148,12 @@ FrameUniforms Application::frameUniforms(const CameraView &view, float aspect) c
 
     // Distance fog in the horizon colour (thicker in the rain).
     f.fogColor = glm::vec3(e.horizon[0], e.horizon[1], e.horizon[2]);
-    f.fogStart = lerpf(40.0f, 14.0f, m_world.weather.rain);
-    f.fogEnd   = lerpf(135.0f, 65.0f, m_world.weather.rain);
+    f.fogStart = lerpf(110.0f, 30.0f, m_world.weather.rain);
+    f.fogEnd   = lerpf(560.0f, 230.0f, m_world.weather.rain);
     return f;
 }
 
-void Application::renderScene(const CameraView &view) {
+void Application::renderScene(const CameraView &view, const glm::mat4 &viewProj) {
     DrawList &dl = m_renderer.list();
     const World &w = m_world;
 
@@ -165,14 +168,16 @@ void Application::renderScene(const CameraView &view) {
     drawSunAndMoon(dl, w, view);
     m_renderer.flush(sky);
 
-    // Solid, lit, fogged world.
-    drawHills(dl);
-    drawDistantVillage(dl);
-    drawGround(dl);
-    drawField(dl, w);
-    drawRicePlants(dl, w);
-    drawCanal(dl, w);
-    drawPond(dl, w);
+    // Ground, ridges and the rice crop.
+    Frustum frustum;
+    frustum.update(viewProj);
+    m_terrain.draw(m_renderer, frustum, w.weather.rain);
+    m_rice.draw(m_renderer, w);
+
+    // Buildings, trees, the farmer and other modelled objects.
+    drawHorizon(dl);
+    drawCrossings(dl);
+    drawPondSteps(dl);
     drawHouse(dl, w);
     drawHaystacks(dl, w);
     drawTrees(dl, w);
@@ -185,6 +190,9 @@ void Application::renderScene(const CameraView &view) {
     shadows.polygonOffset = true;
     drawShadows(dl, w);
     m_renderer.flush(shadows);
+
+    // Water surfaces (blended over the ground).
+    m_water.draw(m_renderer, w);
 
     // Unlit effects.
     PassState unlit;
@@ -216,9 +224,9 @@ void Application::renderFrame() {
     const CameraView view = m_camera.view();
     const Environment &e = m_world.env;
 
-    m_renderer.beginFrame(fbw, fbh, glm::vec3(e.zenith[0], e.zenith[1], e.zenith[2]),
-                          frameUniforms(view, aspect));
-    renderScene(view);
+    FrameUniforms fu = frameUniforms(view, aspect);
+    m_renderer.beginFrame(fbw, fbh, glm::vec3(e.zenith[0], e.zenith[1], e.zenith[2]), fu);
+    renderScene(view, fu.viewProj);
     m_hud.render(m_world, m_camera);
 
     if (!m_pendingShot.empty()) {

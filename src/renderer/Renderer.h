@@ -52,6 +52,10 @@ public:
     // Upload everything in the DrawList, draw it with this state, then empty it.
     void flush(const PassState &state);
 
+    // Set the shared camera, lighting and fog uniforms on another shader.
+    void applyFrameUniforms(Shader &shader) const;
+    const FrameUniforms &frame() const { return m_frame; }
+
     // Number of triangles drawn this frame (for the frame-time readout).
     int trianglesThisFrame() const { return m_triCount; }
 

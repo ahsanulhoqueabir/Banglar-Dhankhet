@@ -7,8 +7,16 @@
 namespace dk {
 
 void OrbitCamera::reset() {
-    m_yaw = 0.0f; m_pitch = 0.32f; m_dist = 28.0f;
-    m_tx = 0.0f;  m_ty = 1.0f;     m_tz = -2.0f;
+    m_yaw = 0.55f; m_pitch = 0.30f; m_dist = 62.0f;
+    m_tx = 32.0f; m_ty = 1.0f;     m_tz = 8.0f;
+    m_follow = false;
+}
+
+void OrbitCamera::set(float x, float z, float yawDeg, float pitchDeg, float dist) {
+    m_tx = x; m_tz = z;
+    m_yaw = yawDeg * DEG2RAD;
+    m_pitch = clampf(pitchDeg * DEG2RAD, MIN_PITCH, MAX_PITCH);
+    m_dist = clampf(dist, MIN_DIST, MAX_DIST);
     m_follow = false;
 }
 
@@ -25,8 +33,8 @@ bool OrbitCamera::move(float forward, float right) {
     float sy = std::sin(m_yaw), cy = std::cos(m_yaw);
     m_tx += -sy * forward + cy * right;
     m_tz += -cy * forward - sy * right;
-    m_tx = clampf(m_tx, -35.0f, 35.0f);
-    m_tz = clampf(m_tz, -35.0f, 35.0f);
+    m_tx = clampf(m_tx, -200.0f, 200.0f);
+    m_tz = clampf(m_tz, -200.0f, 200.0f);
     bool wasFollowing = m_follow;
     m_follow = false;
     return wasFollowing;
