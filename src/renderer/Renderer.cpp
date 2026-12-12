@@ -48,20 +48,24 @@ void Renderer::beginFrame(int width, int height, const glm::vec3 &clearColor,
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     m_list.clearGeometry();
 
-    m_shader.use();
-    m_shader.set("uViewProj", m_frame.viewProj);
-    m_shader.set("uEye", m_frame.eye);
-    m_shader.set("uAmbient", m_frame.ambient);
-    m_shader.set("uDiffuse", m_frame.diffuse);
-    m_shader.set("uLightDir", m_frame.lightDir);
-    m_shader.set("uSceneAmbient", m_frame.sceneAmbient);
-    m_shader.set("uLanternOn", m_frame.lanternOn ? 1 : 0);
-    m_shader.set("uLanternPos", m_frame.lanternPos);
-    m_shader.set("uLanternColor", m_frame.lanternColor);
-    m_shader.set("uLanternAtten", m_frame.lanternAtten);
-    m_shader.set("uFogColor", m_frame.fogColor);
-    m_shader.set("uFogStart", m_frame.fogStart);
-    m_shader.set("uFogEnd", m_frame.fogEnd);
+    applyFrameUniforms(m_shader);
+}
+
+void Renderer::applyFrameUniforms(Shader &s) const {
+    s.use();
+    s.set("uViewProj", m_frame.viewProj);
+    s.set("uEye", m_frame.eye);
+    s.set("uAmbient", m_frame.ambient);
+    s.set("uDiffuse", m_frame.diffuse);
+    s.set("uLightDir", m_frame.lightDir);
+    s.set("uSceneAmbient", m_frame.sceneAmbient);
+    s.set("uLanternOn", m_frame.lanternOn ? 1 : 0);
+    s.set("uLanternPos", m_frame.lanternPos);
+    s.set("uLanternColor", m_frame.lanternColor);
+    s.set("uLanternAtten", m_frame.lanternAtten);
+    s.set("uFogColor", m_frame.fogColor);
+    s.set("uFogStart", m_frame.fogStart);
+    s.set("uFogEnd", m_frame.fogEnd);
 }
 
 void Renderer::drawArray(GLenum mode, const std::vector<Vertex> &verts) {

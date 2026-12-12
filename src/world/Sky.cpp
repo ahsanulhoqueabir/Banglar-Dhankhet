@@ -85,9 +85,9 @@ void drawSunAndMoon(DrawList &dl, const World &world, const CameraView &view) {
 
 // Clouds: flattened boxes that drift and wrap. More and darker in rain.
 void drawClouds(DrawList &dl, const World &world) {
-    static const float baseX[7] = {-25.0f, -8.0f, 10.0f, 24.0f, -16.0f, 2.0f, 18.0f};
-    static const float baseY[7] = {15.0f, 17.5f, 14.5f, 16.5f, 13.0f, 14.0f, 12.5f};
-    static const float speed[7] = {0.6f, 0.45f, 0.7f, 0.5f, 0.8f, 0.65f, 0.75f};
+    static const float baseX[7] = {-100.0f, -32.0f, 40.0f, 96.0f, -64.0f, 8.0f, 72.0f};
+    static const float baseY[7] = {62.0f, 72.0f, 58.0f, 66.0f, 52.0f, 56.0f, 50.0f};
+    static const float speed[7] = {1.2f, 0.9f, 1.4f, 1.0f, 1.6f, 1.3f, 1.5f};
     const float rain = world.weather.rain;
     float light = 0.35f + 0.65f * (1.0f - world.env.night);
     float c = light * (1.0f - 0.45f * rain);
@@ -97,13 +97,13 @@ void drawClouds(DrawList &dl, const World &world) {
         float size = (i < 4) ? 1.0f : smooth01(rain * 1.5f - (i - 4) * 0.15f);
         if (size < 0.02f) continue;
         float x = baseX[i] + world.clock.animTime * speed[i] * (1.0f + rain);
-        x = std::fmod(x + 40.0f, 80.0f); if (x < 0.0f) x += 80.0f; x -= 40.0f;
-        float y = baseY[i], z = -18.0f - i * 2.0f;
-        float w = size;
-        drawBox(dl, x, y, z, 5.0f * w, 1.2f * w, 1.5f, tint[0], tint[1], tint[2]);
-        drawBox(dl, x - 1.8f * w, y - 0.2f, z, 3.0f * w, 1.0f * w, 1.5f,
+        x = std::fmod(x + 160.0f, 320.0f); if (x < 0.0f) x += 320.0f; x -= 160.0f;
+        float y = baseY[i], z = -110.0f - i * 9.0f;
+        float w = size * 4.0f;
+        drawBox(dl, x, y, z, 5.0f * w, 1.2f * w, 1.5f * w, tint[0], tint[1], tint[2]);
+        drawBox(dl, x - 1.8f * w, y - 0.2f * w, z, 3.0f * w, 1.0f * w, 1.5f * w,
                 tint[0] * 0.95f, tint[1] * 0.95f, tint[2] * 0.95f);
-        drawBox(dl, x + 1.8f * w, y - 0.2f, z, 3.0f * w, 1.0f * w, 1.5f,
+        drawBox(dl, x + 1.8f * w, y - 0.2f * w, z, 3.0f * w, 1.0f * w, 1.5f * w,
                 tint[0] * 0.95f, tint[1] * 0.95f, tint[2] * 0.95f);
     }
 }
@@ -121,7 +121,7 @@ void drawBirds(DrawList &dl, const World &world) {
         int row = (b + 1) / 2, side = (b % 2) ? -1 : 1;
         float bx = along * dirX, bz = along * dirZ;
         float flap = std::sin(t * 9.0f + b) * 0.35f;
-        beginPlace(dl, bx, 14.0f + 0.4f * std::sin(t + b), bz - 6.0f, head, 1.0f);
+        beginPlace(dl, bx, 20.0f + 0.4f * std::sin(t + b), bz - 6.0f, head, 1.0f);
         dl.translate(side * row * 1.1f, 0.0f, -row * 1.2f);
         dl.tri(0.0f, 0.0f, 0.25f, -0.9f, flap, -0.1f, 0.0f, 0.0f, -0.2f);
         dl.tri(0.0f, 0.0f, 0.25f, 0.0f, 0.0f, -0.2f, 0.9f, flap, -0.1f);

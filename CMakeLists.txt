@@ -72,16 +72,25 @@ set(DHANKHET_SOURCES
     src/main.cpp
     src/app/Application.cpp
     src/app/CommandLine.cpp
+    src/core/Noise.cpp
     src/core/Paths.cpp
     src/platform/Window.cpp
     src/renderer/DrawList.cpp
+    src/renderer/Frustum.cpp
+    src/renderer/Mesh.cpp
     src/renderer/Primitives.cpp
     src/renderer/Renderer.cpp
     src/renderer/Screenshot.cpp
     src/renderer/Shader.cpp
+    src/renderer/Texture.cpp
     src/world/Environment.cpp
     src/world/Farmer.cpp
+    src/world/FieldLayout.cpp
     src/world/Fields.cpp
+    src/world/GroundTextures.cpp
+    src/world/RiceField.cpp
+    src/world/Terrain.cpp
+    src/world/Water.cpp
     src/world/Sky.cpp
     src/world/Effects.cpp
     src/world/Village.cpp

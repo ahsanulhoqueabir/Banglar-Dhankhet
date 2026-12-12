@@ -2,62 +2,89 @@
 
 #include "core/MathUtil.h"
 #include "renderer/Primitives.h"
+#include "world/FieldLayout.h"
 #include "world/Fields.h"
+#include "world/Village.h"
+
+#include <vector>
 
 namespace dk {
 namespace {
 
-// Route between the field gate and the stool at home.
-const float ROUTE[][2] = {
-    {2.0f, WALKWAY_Z}, {12.2f, WALKWAY_Z}, {13.4f, -1.6f},
-    {FARMER_HOME_X, FARMER_HOME_Z},
+// Route from the stool at the hut, across the courtyard and the road, and
+// along the raised walkway to the gate of the plot he works in.
+struct Route {
+    std::vector<glm::vec2> pts;
+    std::vector<float> len;
+    float total = 0.0f;
+    int workPlot = -1;
 };
-const int ROUTE_N = sizeof(ROUTE) / sizeof(ROUTE[0]);
 
-// Point at fraction t (0..1, by arc length) along ROUTE.
-void routePoint(float t, float &x, float &z) {
-    float total = 0.0f, len[8];
-    for (int i = 0; i < ROUTE_N - 1; ++i) {
-        len[i] = std::hypot(ROUTE[i + 1][0] - ROUTE[i][0], ROUTE[i + 1][1] - ROUTE[i][1]);
-        total += len[i];
+const Route &route() {
+    static Route r;
+    if (!r.pts.empty()) return r;
+    const FieldLayout &L = layout();
+    float hx, hz;
+    farmerHome(hx, hz);
+    float gateX = 36.0f, gateZ = L.walkwayZ(gateX);
+    float roadX = L.roadX(gateZ);
+    r.pts = {
+        {gateX, gateZ},
+        {roadX - 1.5f, L.walkwayZ(roadX - 1.5f)},
+        {roadX + 2.0f, gateZ + 0.5f},
+        {hx - 3.0f, hz - 1.0f},
+        {hx, hz},
+    };
+    for (size_t i = 0; i + 1 < r.pts.size(); ++i) {
+        r.len.push_back(glm::length(r.pts[i + 1] - r.pts[i]));
+        r.total += r.len.back();
     }
-    float d = clampf(t, 0.0f, 1.0f) * total;
-    for (int i = 0; i < ROUTE_N - 1; ++i) {
-        if (d <= len[i] || i == ROUTE_N - 2) {
-            float u = (len[i] > 0.0f) ? clampf(d / len[i], 0.0f, 1.0f) : 0.0f;
-            x = lerpf(ROUTE[i][0], ROUTE[i + 1][0], u);
-            z = lerpf(ROUTE[i][1], ROUTE[i + 1][1], u);
+    r.workPlot = L.plotAt(gateX, gateZ + 6.0f);
+    return r;
+}
+
+// Point at fraction t (0 = field gate, 1 = home) along the route.
+void routePoint(float t, float &x, float &z) {
+    const Route &r = route();
+    float d = clampf(t, 0.0f, 1.0f) * r.total;
+    for (size_t i = 0; i < r.len.size(); ++i) {
+        if (d <= r.len[i] || i + 1 == r.len.size()) {
+            float u = r.len[i] > 0.0f ? clampf(d / r.len[i], 0.0f, 1.0f) : 0.0f;
+            glm::vec2 p = r.pts[i] + (r.pts[i + 1] - r.pts[i]) * u;
+            x = p.x; z = p.y;
             return;
         }
-        d -= len[i];
+        d -= r.len[i];
     }
 }
 
-// Back-and-forth working path through the front plots.
+// Back-and-forth working path along the rows of his plot.
 void workPoint(float t, float &x, float &z) {
-    float p = t * 0.22f;
-    x = -7.0f + 14.0f * (0.5f + 0.5f * std::sin(p));
-    z = 5.0f + std::sin(p * 0.7f);
+    const Route &r = route();
+    const FieldLayout &L = layout();
+    if (r.workPlot < 0) { x = r.pts[0].x; z = r.pts[0].y + 3.0f; return; }
+    const Plot &p = L.plots()[r.workPlot];
+    float a = std::sin(t * 0.12f), b = std::sin(t * 0.05f + 1.0f);
+    glm::vec2 q = p.center + p.axisU * (a * (p.halfU - 2.5f)) + p.axisV * (b * (p.halfV - 2.5f) * 0.6f);
+    x = q.x; z = q.y;
 }
 
 // Where the farmer should be at this hour, and what he is doing.
 FarmerActivity farmerTarget(const Clock &clock, float &x, float &z) {
     const float hour = clock.hour;
-    const float gx = ROUTE[0][0], gz = ROUTE[0][1];
+    const glm::vec2 gate = route().pts[0];
     float wx, wz;
     workPoint(clock.animTime, wx, wz);
-    if (hour >= 18.5f || hour < 5.0f) {
-        x = FARMER_HOME_X; z = FARMER_HOME_Z; return ACT_REST;
-    }
+    if (hour >= 18.5f || hour < 5.0f) { routePoint(1.0f, x, z); return ACT_REST; }
     if (hour < 6.0f) { routePoint(1.0f - smooth01(hour - 5.0f), x, z); return ACT_TO_FIELD; }
     if (hour < 6.5f) {
         float t = smooth01((hour - 6.0f) / 0.5f);
-        x = lerpf(gx, wx, t); z = lerpf(gz, wz, t); return ACT_TO_FIELD;
+        x = lerpf(gate.x, wx, t); z = lerpf(gate.y, wz, t); return ACT_TO_FIELD;
     }
     if (hour < 16.5f) { x = wx; z = wz; return ACT_WORKING; }
     if (hour < 17.0f) {
         float t = smooth01((hour - 16.5f) / 0.5f);
-        x = lerpf(wx, gx, t); z = lerpf(wz, gz, t); return ACT_FINISHING;
+        x = lerpf(wx, gate.x, t); z = lerpf(wz, gate.y, t); return ACT_FINISHING;
     }
     routePoint(smooth01((hour - 17.0f) / 1.5f), x, z);
     return ACT_TO_HOME;
@@ -86,7 +113,7 @@ void updateFarmer(World &world, float dt, bool snap) {
 
     if (snap || dist > 3.0f) {            // time jumped: teleport, no stride
         f.x = tx; f.z = tz;
-        f.y = groundHeightAt(tx, tz);
+        f.y = rest ? HOUSE_Y : groundHeightAt(tx, tz);
         f.sit = rest ? 1.0f : 0.0f;
         f.walk = 0.0f;
         if (rest) f.heading = FARMER_REST_HEAD;
@@ -109,7 +136,7 @@ void updateFarmer(World &world, float dt, bool snap) {
         plant = c * c * 30.0f;
     }
     f.bend = approach(f.bend, plant, 4.0f, dt);
-    f.y = approach(f.y, groundHeightAt(f.x, f.z), 10.0f, dt);
+    f.y = approach(f.y, rest ? HOUSE_Y : groundHeightAt(f.x, f.z), 10.0f, dt);
 }
 
 // Farmer model, facing +z: white long shirt, checked blue sarong folded up
