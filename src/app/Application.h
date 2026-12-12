@@ -14,6 +14,7 @@
 #include "renderer/Renderer.h"
 #include "renderer/ShadowMap.h"
 #include "ui/Hud.h"
+#include "world/InfoPoints.h"
 #include "world/RiceField.h"
 #include "world/Terrain.h"
 #include "world/Vegetation.h"
@@ -85,6 +86,11 @@ private:
     double m_lastX = 0.0, m_lastY = 0.0;
     float  m_lookDx = 0.0f, m_lookDy = 0.0f;      // mouse movement since last frame
     float  m_smoothDx = 0.0f, m_smoothDy = 0.0f;
+    std::vector<InfoPoint> m_info;      // information points / tour stops
+    int    m_infoStage = -1;            // crop stage the texts were made for
+    int    m_tourStop = -1;
+    void   nextTourStop();
+    void   buildMap();
     std::string m_pendingShot;
 };
 

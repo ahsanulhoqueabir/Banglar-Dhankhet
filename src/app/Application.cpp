@@ -489,6 +489,22 @@ void Application::renderFrame() {
     m_renderer.beginFrame(fbw, fbh, glm::vec3(e.zenith[0], e.zenith[1], e.zenith[2]), fu);
     renderScene(view, fu.viewProj, false, fbw, fbh);
     HudStatus status;
+    if (m_infoStage != m_world.crop.stage || m_info.empty()) {
+        m_infoStage = m_world.crop.stage;
+        m_info = makeInfoPoints(m_infoStage);
+        if (m_hud.mapShapes.empty()) buildMap();
+    }
+    {
+        glm::vec3 vp = m_walking ? m_player.feet() : glm::vec3(m_camera.target().x, 0, m_camera.target().y);
+        status.viewX = vp.x; status.viewZ = vp.z;
+        status.viewYawDeg = (m_walking ? m_player.yaw() : m_camera.yaw()) * RAD2DEG;
+        for (const InfoPoint &p : m_info) {
+            status.stops.push_back(p.pos.x); status.stops.push_back(p.pos.y);
+            if (m_walking && glm::length(glm::vec2(vp.x, vp.z) - p.pos) < p.radius && !status.infoTitle) {
+                status.infoTitle = p.title.c_str(); status.infoText = p.text.c_str();
+            }
+        }
+    }
     status.walking = m_walking;
     status.following = m_camera.following();
     status.ground = m_walking ? surfaceName(m_player.ground().surface) : nullptr;
@@ -549,6 +565,8 @@ void Application::onChar(unsigned int c) {
             m_hud.toast(msg);
             break;
         case 'v': case 'V': setWalking(!m_walking); break;
+        case 'm': case 'M': m_hud.showMap = !m_hud.showMap; break;
+        case 't': case 'T': nextTourStop(); break;
         case 'c': case 'C':
             if (m_walking) break;
             m_camera.setFollow(!m_camera.following());
@@ -569,6 +587,32 @@ void Application::onChar(unsigned int c) {
             break;
         }
         default: break;
+    }
+}
+
+void Application::buildMap() {
+    const FieldLayout &L = layout();
+    m_hud.mapShapes.clear();
+    for (float z = -150.0f; z < 150.0f; z += 30.0f) {
+        m_hud.mapShapes.push_back({0, L.canalX(z), z, L.canalX(z + 30.0f), z + 30.0f});
+        m_hud.mapShapes.push_back({1, L.roadX(z), z, L.roadX(z + 30.0f), z + 30.0f});
+    }
+    glm::vec2 pc = L.pondCenter();
+    m_hud.mapShapes.push_back({2, pc.x, pc.y, 4.0f, 0});
+    for (const auto &m : L.mounds()) m_hud.mapShapes.push_back({3, m.center.x, m.center.y, 4.0f, 0});
+}
+
+// Jump to the next information point and face it (T).
+void Application::nextTourStop() {
+    if (m_info.empty() || m_menuOpen) return;
+    if (!m_walking) setWalking(true);
+    for (size_t tries = 0; tries < m_info.size(); ++tries) {
+        m_tourStop = (m_tourStop + 1) % static_cast<int>(m_info.size());
+        const InfoPoint &p = m_info[m_tourStop];
+        if (m_collision.blocked(p.stand)) continue;
+        m_player.place(p.stand.x, p.stand.y, p.yawDeg, -3.0f, m_world, m_collision);
+        m_hud.toast("Stop " + std::to_string(m_tourStop + 1) + " of " + std::to_string(m_info.size()) + ": " + p.title);
+        return;
     }
 }
 

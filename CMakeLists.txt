@@ -105,6 +105,7 @@ set(DHANKHET_SOURCES
     src/world/Fields.cpp
     src/world/GroundTextures.cpp
     src/world/Homestead.cpp
+    src/world/InfoPoints.cpp
     src/world/RiceField.cpp
     src/world/Terrain.cpp
     src/world/Water.cpp
