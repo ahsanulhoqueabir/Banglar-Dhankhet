@@ -1,5 +1,6 @@
 #include "app/Application.h"
 #include "world/Animals.h"
+#include "world/Villagers.h"
 
 #include "core/MathUtil.h"
 #include "renderer/Frustum.h"
@@ -407,6 +408,7 @@ void Application::drawSolids(bool shadowPass) {
     drawHaystacks(dl, w);
     drawFarmer(dl, w);
     drawAnimals(dl, w);
+    drawVillagers(dl, w);
 }
 
 // Render depth from the sun or moon around the area the visitor is looking at.
@@ -575,6 +577,18 @@ void Application::onChar(unsigned int c) {
             std::snprintf(msg, sizeof(msg), "Weather: %s", weatherName(m_world.weather.state));
             m_hud.toast(msg);
             break;
+        case 'y': case 'Y': {
+            // Season presets: crop stage and typical weather together.
+            static const char *NAMES[3] = {"Transplanting season (monsoon): seedlings, rain",
+                                           "Growing season (autumn): green rice, clouds",
+                                           "Harvest season (winter): ripe rice, clear and misty mornings"};
+            static const int WEATHER[3] = {WEATHER_RAIN, WEATHER_CLOUDY, WEATHER_CLEAR};
+            int s = (m_world.crop.stage + 1) % 3;
+            m_world.crop.stage = s;
+            m_world.weather.state = WEATHER[s];
+            m_hud.toast(NAMES[s]);
+            break;
+        }
         case 'g': case 'G':
             m_world.crop.stage = (m_world.crop.stage + 1) % 3;
             std::snprintf(msg, sizeof(msg), "Crop: %s", cropName(m_world.crop.stage));
