@@ -37,6 +37,7 @@ stages and explore the scene freely.
 - Sun and moon shadows from trees, houses and the farmer (one 2048 px shadow map that follows you)
 - Four neighbouring homesteads on their own mounds, with tin and thatch houses, kitchen sheds with glowing stoves, cowsheds, tube-wells, clotheslines and fences; windows glow at night
 - Clear, cloudy, rainy and foggy weather that fades smoothly, with a dawn mist, a wet ground and wind that follows the weather
+- Five information points (homestead, pond, canal, paddy fields, road) that show a short English card when you walk close, a minimap (`M`) and a quick tour (`T` jumps to the next stop)
 - Sound made entirely in code: wind, rain, the canal, the pond, crickets, frogs and five bird calls, whose loudness follows the weather, the hour and where you stand
 
 **Exploring on foot**
@@ -112,6 +113,8 @@ stages and explore the scene freely.
 | `N` | New day, starting at 05:00 |
 | `R` | Next weather: clear, cloudy, rain, fog |
 | `G` | Next crop stage |
+| `M` | Minimap on/off |
+| `T` | Jump to the next tour stop |
 | `F` | Freeze / resume all motion (the clock keeps running) |
 | `F12` | Save a screenshot |
 | `H` | Show / hide the controls panel |

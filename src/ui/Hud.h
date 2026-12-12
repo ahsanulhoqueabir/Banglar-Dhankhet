@@ -7,6 +7,7 @@
 #include "world/World.h"
 
 #include <string>
+#include <vector>
 
 struct GLFWwindow;
 struct ImFont;
@@ -19,6 +20,12 @@ struct HudStatus {
     bool walking   = true;
     bool following = false;           // overview camera follows the farmer
     const char *ground = nullptr;     // surface underfoot while walking
+    // Information card for a nearby point (null when there is none).
+    const char *infoTitle = nullptr;
+    const char *infoText = nullptr;
+    // Minimap: the viewer's ground position, heading and the stops.
+    float viewX = 0, viewZ = 0, viewYawDeg = 0;
+    std::vector<float> stops;         // x, z pairs
 };
 
 enum class MenuAction { None, Resume, Quit };
@@ -38,6 +45,9 @@ public:
     void setMouseEnabled(bool on);
 
     bool showHelp = true;
+    bool showMap = true;
+    struct MapShape { int kind; float x0, z0, x1, z1; };   // 0 canal, 1 road, 2 water, 3 mound
+    std::vector<MapShape> mapShapes;
 
 private:
     MenuAction drawMenu(Settings &settings, ImVec2 screen);

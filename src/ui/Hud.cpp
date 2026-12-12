@@ -153,9 +153,10 @@ MenuAction Hud::render(const World &world, const HudStatus &status, Settings *me
             {"Mouse", "Look around"},             {"W A S D", "Walk"},
             {"Shift", "Run"},                     {"Ctrl", "Crouch"},
             {"Space", "Jump / step up"},          {"V", "Overview camera"},
+            {"M", "Map on / off"},                {"T", "Next tour stop"},
             {"P", "Pause / resume time"},         {"[  ]", "Slower / faster"},
             {",  .", "Time -/+ 30 minutes"},      {"1 - 6", "Dawn/Morn/Noon/Aft/Dusk/Night"},
-            {"N", "New day (05:00)"},             {"R", "Monsoon rain on/off"},
+            {"N", "New day (05:00)"},             {"R", "Next weather"},
             {"G", "Next crop stage"},             {"F", "Freeze / resume motion"},
             {"F12", "Save screenshot (.png)"},    {"F11", "Fullscreen"},
             {"H", "Hide this panel"},             {"Esc", "Menu and settings"},
@@ -167,7 +168,7 @@ MenuAction Hud::render(const World &world, const HudStatus &status, Settings *me
             {"Backspace", "Reset camera"},        {"V", "Walk from here"},
             {"P", "Pause / resume time"},         {"[  ]", "Slower / faster"},
             {",  .", "Time -/+ 30 minutes"},      {"1 - 6", "Dawn/Morn/Noon/Aft/Dusk/Night"},
-            {"N", "New day (05:00)"},             {"R", "Monsoon rain on/off"},
+            {"N", "New day (05:00)"},             {"R", "Next weather"},
             {"G", "Next crop stage"},             {"F", "Freeze / resume motion"},
             {"F12", "Save screenshot (.png)"},    {"F11", "Fullscreen"},
             {"H", "Hide this panel"},             {"Esc", "Menu and settings"},
@@ -191,6 +192,44 @@ MenuAction Hud::render(const World &world, const HudStatus &status, Settings *me
         float tw = m_fontSmall->CalcTextSizeA(S, FLT_MAX, 0.0f, hint).x;
         dl->AddText(m_fontSmall, S, ImVec2(screen.x - tw - 16.0f, screen.y - S - 14.0f),
                     IM_COL32(255, 255, 255, 204), hint);
+    }
+
+    // --- Information card (bottom centre) ----------------------------------------
+    if (status.infoTitle && status.infoText) {
+        const float cw = 520.0f, pad = 16.0f;
+        ImVec2 wrapped = m_fontSmall->CalcTextSizeA(S, FLT_MAX, 0.0f, status.infoText);
+        int lines = static_cast<int>(wrapped.x / (cw - 2 * pad)) + 2;
+        float chh = 40.0f + lines * (S + 3.0f), cx = (screen.x - cw) * 0.5f, cy = screen.y - 20.0f - chh;
+        drawPanel(dl, cx, cy, cw, chh);
+        dl->AddText(m_fontLarge, L, ImVec2(cx + pad, cy + 10.0f), TEXT_TITLE, status.infoTitle);
+        dl->AddText(m_fontSmall, S, ImVec2(cx + pad, cy + 36.0f), TEXT_MAIN, status.infoText, nullptr, cw - 2 * pad);
+    }
+
+    // --- Minimap (top right, M) ----------------------------------------------------
+    if (showMap && !status.stops.empty()) {
+        const float ms = 190.0f, mx0 = screen.x - ms - 16.0f, my0 = 16.0f;
+        drawPanel(dl, mx0, my0, ms, ms);
+        // World range shown: x -150..150 (west-east), z -75..75 is too narrow, so use a square.
+        const float R = 160.0f;
+        auto toMap = [&](float x, float z) {
+            return ImVec2(mx0 + ms * 0.5f + (x / R) * (ms * 0.5f - 8.0f),
+                          my0 + ms * 0.5f + (z / R) * (ms * 0.5f - 8.0f));
+        };
+        dl->AddRectFilled(toMap(-R, -R), toMap(R, R), IM_COL32(52, 82, 42, 255));
+        for (const auto &o : mapShapes) {
+            if (o.kind == 0) dl->AddLine(toMap(o.x0, o.z0), toMap(o.x1, o.z1), IM_COL32(70, 140, 200, 255), 3.0f);
+            else if (o.kind == 1) dl->AddLine(toMap(o.x0, o.z0), toMap(o.x1, o.z1), IM_COL32(170, 140, 100, 255), 3.0f);
+            else dl->AddCircleFilled(toMap(o.x0, o.z0), o.x1, o.kind == 2 ? IM_COL32(70, 140, 200, 255) : IM_COL32(120, 100, 70, 255));
+        }
+        for (size_t i = 0; i + 1 < status.stops.size(); i += 2)
+            dl->AddCircleFilled(toMap(status.stops[i], status.stops[i + 1]), 3.0f, IM_COL32(250, 199, 82, 255));
+        ImVec2 p = toMap(status.viewX, status.viewZ);
+        float a = status.viewYawDeg * 3.14159265f / 180.0f;
+        ImVec2 f(-std::sin(a), -std::cos(a)), r(-f.y, f.x);
+        dl->AddTriangleFilled(ImVec2(p.x + f.x * 7, p.y + f.y * 7),
+                              ImVec2(p.x - f.x * 5 + r.x * 4, p.y - f.y * 5 + r.y * 4),
+                              ImVec2(p.x - f.x * 5 - r.x * 4, p.y - f.y * 5 - r.y * 4), IM_COL32_WHITE);
+        dl->AddText(m_fontSmall, S, ImVec2(mx0 + 8.0f, my0 + ms - S - 6.0f), TEXT_SOFT, "M map   T next stop");
     }
 
     // --- Toast (top centre) ------------------------------------------------------
