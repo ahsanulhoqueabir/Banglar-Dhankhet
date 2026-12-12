@@ -154,6 +154,7 @@ MenuAction Hud::render(const World &world, const HudStatus &status, Settings *me
             {"Shift", "Run"},                     {"Ctrl", "Crouch"},
             {"Space", "Jump / step up"},          {"V", "Overview camera"},
             {"M", "Map on / off"},                {"T", "Next tour stop"},
+            {"U", "Guided tour on / off"},
             {"P", "Pause / resume time"},         {"[  ]", "Slower / faster"},
             {",  .", "Time -/+ 30 minutes"},      {"1 - 6", "Dawn/Morn/Noon/Aft/Dusk/Night"},
             {"N", "New day (05:00)"},             {"R", "Next weather"},
@@ -229,7 +230,7 @@ MenuAction Hud::render(const World &world, const HudStatus &status, Settings *me
         dl->AddTriangleFilled(ImVec2(p.x + f.x * 7, p.y + f.y * 7),
                               ImVec2(p.x - f.x * 5 + r.x * 4, p.y - f.y * 5 + r.y * 4),
                               ImVec2(p.x - f.x * 5 - r.x * 4, p.y - f.y * 5 - r.y * 4), IM_COL32_WHITE);
-        dl->AddText(m_fontSmall, S, ImVec2(mx0 + 8.0f, my0 + ms - S - 6.0f), TEXT_SOFT, "M map   T next stop");
+        dl->AddText(m_fontSmall, S, ImVec2(mx0 + 8.0f, my0 + ms - S - 6.0f), TEXT_SOFT, "M map  T stop  U tour");
     }
 
     // --- Toast (top centre) ------------------------------------------------------

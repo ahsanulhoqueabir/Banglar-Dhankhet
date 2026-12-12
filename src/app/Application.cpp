@@ -198,6 +198,20 @@ void Application::update(float dt) {
         return;                          // the menu pauses the simulation
     }
     pollHeldKeys(dt);
+    if (m_tourAuto) {
+        GLFWwindow *gw = m_window.handle();
+        bool moving = false;
+        for (int k : {GLFW_KEY_W, GLFW_KEY_A, GLFW_KEY_S, GLFW_KEY_D, GLFW_KEY_UP, GLFW_KEY_DOWN,
+                      GLFW_KEY_LEFT, GLFW_KEY_RIGHT})
+            moving = moving || glfwGetKey(gw, k) == GLFW_PRESS;
+        if (moving) {
+            m_tourAuto = false;
+            m_hud.toast("Guided tour stopped");
+        } else if ((m_tourTimer -= dt) <= 0.0f) {
+            nextTourStop();
+            m_tourTimer = 16.0f;
+        }
+    }
     m_world.update(dt, false);
     m_camera.update(m_world.farmer, dt);
     if (m_walking) {
@@ -568,7 +582,12 @@ void Application::onChar(unsigned int c) {
             break;
         case 'v': case 'V': setWalking(!m_walking); break;
         case 'm': case 'M': m_hud.showMap = !m_hud.showMap; break;
-        case 't': case 'T': nextTourStop(); break;
+        case 't': case 'T': m_tourAuto = false; nextTourStop(); break;
+        case 'u': case 'U':
+            m_tourAuto = !m_tourAuto;
+            m_tourTimer = 0.0f;
+            m_hud.toast(m_tourAuto ? "Guided tour started - move to take over" : "Guided tour stopped");
+            break;
         case 'c': case 'C':
             if (m_walking) break;
             m_camera.setFollow(!m_camera.following());
