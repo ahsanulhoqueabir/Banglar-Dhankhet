@@ -34,6 +34,7 @@ stages and explore the scene freely.
 - Coconut palms, mango and jackfruit trees, banana clumps and bamboo groves around the homestead, pond, canal and road, all swaying in the wind
 - Grass tufts on open ground, reeds along the canal, ditch and pond, and floating water hyacinth with lilac flowers
 - A ring of distant villages and tree lines on the horizon
+- A soft glow around bright lights and highlights, a gentle contrast curve and a light vignette (switch off in the Esc menu)
 - Sun and moon shadows from trees, houses and the farmer (one 2048 px shadow map that follows you)
 - Four neighbouring homesteads on their own mounds, with tin and thatch houses, kitchen sheds with glowing stoves, cowsheds, tube-wells, clotheslines and fences; windows glow at night
 - Clear, cloudy, rainy and foggy weather that fades smoothly, with a dawn mist, a wet ground and wind that follows the weather

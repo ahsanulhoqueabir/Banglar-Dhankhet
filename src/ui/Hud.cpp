@@ -303,6 +303,7 @@ MenuAction Hud::drawMenu(Settings &st, ImVec2 screen) {
     ImGui::TextUnformatted("Graphics");
     ImGui::Checkbox("Reflections in the water", &st.waterReflections);
     ImGui::Checkbox("Shadows", &st.shadows);
+    ImGui::Checkbox("Glow and colour grading", &st.postProcessing);
     ImGui::Spacing();
     ImGui::TextUnformatted("Sound");
     ImGui::SliderFloat("Master volume", &st.masterVolume, 0.0f, 1.0f, "%.2f");

@@ -10,6 +10,7 @@ struct Settings {
     bool  headBob          = true;
     bool  waterReflections = true;
     bool  shadows          = true;
+    bool  postProcessing   = true;      // bloom, tone curve and vignette
     float masterVolume     = 0.8f;
     float footstepVolume   = 0.8f;
     float ambienceVolume   = 0.8f;

@@ -78,6 +78,7 @@ int Application::run(const Options &options) {
     }
 
     m_collision.build();
+    m_post.init();
     m_shadowMap.init(2048);
     if (m_interactive && !options.noAudio && m_audio.init()) { m_footsteps.init(m_audio); m_ambience.init(m_audio); }
 
@@ -504,8 +505,10 @@ void Application::renderFrame() {
         fu.shadowStrength = 1.0f - 0.8f * m_world.env.overcast;
     }
     renderReflection(view, fu, aspect, fbw, fbh);
+    bool post = m_settings.postProcessing && m_post.valid() && m_post.begin(fbw, fbh);
     m_renderer.beginFrame(fbw, fbh, glm::vec3(e.zenith[0], e.zenith[1], e.zenith[2]), fu);
     renderScene(view, fu.viewProj, false, fbw, fbh);
+    if (post) m_post.end(fbw, fbh, 0.30f + 0.35f * e.night);
     HudStatus status;
     if (m_infoStage != m_world.crop.stage || m_info.empty()) {
         m_infoStage = m_world.crop.stage;

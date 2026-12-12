@@ -13,6 +13,7 @@
 #include "renderer/RenderTarget.h"
 #include "renderer/Renderer.h"
 #include "renderer/ShadowMap.h"
+#include "renderer/PostProcess.h"
 #include "ui/Hud.h"
 #include "world/InfoPoints.h"
 #include "world/RiceField.h"
@@ -72,6 +73,7 @@ private:
     Vegetation  m_vegetation;
     RenderTarget m_reflection;          // the scene mirrored in the water
     bool        m_reflectionOk = false;
+    PostProcess m_post;                 // bloom and tone curve
     ShadowMap   m_shadowMap;            // depth from the sun or moon
     glm::mat4   m_shadowMatrix{1.0f};
     bool        m_shadowsOk = false;
